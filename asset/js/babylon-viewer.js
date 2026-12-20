@@ -327,7 +327,9 @@
         function fail(key) {
             if (loadingElement) {
                 loadingElement.dataset.viewerStatus = 'error';
-                loadingElement.textContent = loadingElement.dataset[key];
+                const title = document.createElement('strong');
+                title.textContent = loadingElement.dataset[key];
+                loadingElement.replaceChildren(title, ' ' + loadingElement.dataset[key + 'Help']);
                 loadingElement.classList.remove('hidden');
             }
         }

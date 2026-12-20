@@ -276,6 +276,10 @@ class Viewer3DRendererTest extends TestCase
                     MutationBHostileTranslationRenderer::TAIL,
                     $status->getAttribute('data-error-' . $key)
                 );
+                $this->assertStringEndsWith(
+                    MutationBHostileTranslationRenderer::TAIL,
+                    $status->getAttribute('data-error-' . $key . '-help')
+                );
             }
         }
     }

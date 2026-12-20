@@ -475,23 +475,43 @@ msgid "Height"
 msgstr ""
 
 #: src/Media/FileRenderer/Abstract3DRenderer.php:368
-msgid "Could not retrieve the model or a related file. Check file access and try again."
+msgid "File unavailable"
 msgstr ""
 
-#: src/Media/FileRenderer/Abstract3DRenderer.php:371
-msgid "Could not read the model. Check that the file is complete and matches its format."
+#: src/Media/FileRenderer/Abstract3DRenderer.php:369
+msgid "Check that you can open the model and its related files."
 msgstr ""
 
-#: src/Media/FileRenderer/Abstract3DRenderer.php:374
-msgid "Unsupported model format or extension. Try exporting a compatible version."
+#: src/Media/FileRenderer/Abstract3DRenderer.php:372
+msgid "Could not read the model"
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:373
+msgid "Check that the file is complete and matches its format."
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:376
+msgid "Unsupported format"
 msgstr ""
 
 #: src/Media/FileRenderer/Abstract3DRenderer.php:377
-msgid "Could not display the model. Reload the page or try a browser with WebGL enabled."
+msgid "Export the model in a supported format without extra extensions."
 msgstr ""
 
 #: src/Media/FileRenderer/Abstract3DRenderer.php:380
-msgid "Could not load the model. Check file access, related files and format support."
+msgid "Viewer unavailable"
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:381
+msgid "Reload the page or try a browser with WebGL enabled."
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:384
+msgid "Could not load the model"
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:385
+msgid "Check the format and make sure all related files are accessible."
 msgstr ""
 
 #: src/Media/FileRenderer/Viewer3DRenderer.php:44

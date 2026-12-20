@@ -1,5 +1,6 @@
 // Run with: node --test test/stl-viewer.test.cjs
 const assert = require('node:assert/strict');
+const { withStatus, createElement } = require('./Support/viewer-status.cjs');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
@@ -32,6 +33,7 @@ function initialise(blocks, viewerBlocks, { failFirst = false, observe = false }
         const element = new Element('threedviewer-stl-loading', 0, 0);
         Object.assign(element.dataset, { errorDecode: 'Invalid file', errorRender: 'Cannot display' });
         element.dataset.stlUrl = '/mesh' + i + '.stl';
+        withStatus(element);
         block.appendChild(element);
         return element;
     });
@@ -102,6 +104,7 @@ function initialise(blocks, viewerBlocks, { failFirst = false, observe = false }
         IntersectionObserver: window.IntersectionObserver,
         requestAnimationFrame: (f) => frames.push(f),
         document: {
+            createElement,
             addEventListener: (type, listener) => { ready = listener; },
             querySelectorAll: (selector) => (selector === '[data-stl-url]' ? viewers : []),
             querySelector: (selector) => (selector === '.media-render' ? blocks[0] : null)
@@ -163,7 +166,7 @@ test('a viewer that fails to start says so, and the others still start', () => {
     const second = new Element('media-render file', 400, 300);
     const { renderers, viewers, errors } = initialise([first, second], [first, second], { failFirst: true });
 
-    assert.equal(viewers[0].textContent, 'Cannot display');
+    assert.equal(viewers[0].firstElementChild.textContent, 'Cannot display');
     assert.deepEqual(errors, [], 'no renderer details logged');
     assert.equal(renderers.length, 1);
     assert.equal(renderers[0].domElement.parentElement, second, 'the second viewer starts all the same');
@@ -178,7 +181,7 @@ test('transfer completion keeps the status visible until parsing succeeds or fai
     assert.notEqual(viewer.style.display, 'none', 'still parsing');
     loading.onError(new Error('not an STL'));
     assert.equal(viewer.style.display, '', 'still visible');
-    assert.equal(viewer.textContent, 'Invalid file');
+    assert.equal(viewer.firstElementChild.textContent, 'Invalid file');
 });
 
 test('a viewer renders only while it is on screen', () => {
@@ -280,6 +283,7 @@ function stlViewer({ dataset = {}, url = '/files/model.stl', width = 800, height
         dataset: Object.assign({ errorFetch: 'Unavailable', errorRender: 'Cannot display', errorDecode: 'Invalid file' },
             url ? { stlUrl: url } : {}, dataset),
         parentElement: container };
+    withStatus(element);
     let ready;
     const window = { addEventListener: (type, listener, capture) => made.listeners.push({ type, listener, capture }) };
     const context = {
@@ -288,6 +292,7 @@ function stlViewer({ dataset = {}, url = '/files/model.stl', width = 800, height
         console: { log: (...args) => made.logs.push(args), error: (...args) => made.errors.push(args) },
         requestAnimationFrame: (f) => made.frames.push(f),
         document: {
+            createElement,
             addEventListener: (type, listener) => {
                 made.documentEvent = type;
                 ready = listener;
@@ -563,7 +568,7 @@ test('a failed request and a malformed file get different fixed messages', () =>
         const { element, loading, made } = stlViewer();
         loading.onError(failure);
         loading.onProgress({ lengthComputable: true, total: 1, loaded: 1 });
-        assert.equal(element.textContent, expected);
+        assert.equal(element.firstElementChild.textContent, expected);
         assert.equal(element.dataset.viewerStatus, 'error');
         assert.equal(element.style.display, '');
         assert.deepEqual(made.errors, []);
@@ -573,7 +578,7 @@ test('a failed request and a malformed file get different fixed messages', () =>
 test('an STL without a usable triangle never gets framed as a successful model', () => {
     const { T, element, loading, geometry, viewer } = stlViewer();
     loading.onLoad(new T.BufferGeometry());
-    assert.equal(element.textContent, 'Invalid file');
+    assert.equal(element.firstElementChild.textContent, 'Invalid file');
     loading.onLoad(geometry([1, 1, 1], [1, 1, 1]));
     assert.equal(element.style.display, '');
     assert.equal(viewer.scene.children.some(child => child.isMesh), false);
@@ -581,7 +586,7 @@ test('an STL without a usable triangle never gets framed as a successful model',
 
 test('without a model URL, the viewer says so and starts nothing', () => {
     const { element, made, viewer } = stlViewer({ url: '' });
-    assert.equal(element.textContent, 'Unavailable');
+    assert.equal(element.firstElementChild.textContent, 'Unavailable');
     assert.equal(viewer, undefined);
     assert.equal(made.renderers.length, 0);
     assert.equal(made.loads.length, 0);
@@ -776,13 +781,13 @@ test('the viewers start once the DOM has loaded', () => {
 
 test('a renderer failure stays local and never exposes diagnostics', () => {
     const { element, made } = stlViewer({ failRenderer: true });
-    assert.equal(element.textContent, 'Cannot display');
+    assert.equal(element.firstElementChild.textContent, 'Cannot display');
     assert.equal(element.dataset.viewerStatus, 'error');
     assert.deepEqual(made.errors, []);
     const running = stlViewer();
     running.renderer.render = () => { throw new Error('private'); };
     running.runFrame();
-    assert.equal(running.element.textContent, 'Cannot display');
+    assert.equal(running.element.firstElementChild.textContent, 'Cannot display');
 });
 
 test('a container resized while the model downloads is followed once it has loaded', () => {

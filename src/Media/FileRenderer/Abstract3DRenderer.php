@@ -364,25 +364,31 @@ abstract class Abstract3DRenderer implements RendererInterface
     {
         $view->headLink()->appendStylesheet($view->assetUrl('css/viewer-status.css', 'ThreeDViewer'));
         $messages = [
-            'fetch' => $view->translate(
-                'Could not retrieve the model or a related file. Check file access and try again.'
-            ),
-            'decode' => $view->translate(
-                'Could not read the model. Check that the file is complete and matches its format.'
-            ),
-            'unsupported' => $view->translate(
-                'Unsupported model format or extension. Try exporting a compatible version.'
-            ),
-            'render' => $view->translate(
-                'Could not display the model. Reload the page or try a browser with WebGL enabled.'
-            ),
-            'load' => $view->translate(
-                'Could not load the model. Check file access, related files and format support.'
-            ),
+            'fetch' => [
+                $view->translate('File unavailable'),
+                $view->translate('Check that you can open the model and its related files.'),
+            ],
+            'decode' => [
+                $view->translate('Could not read the model'),
+                $view->translate('Check that the file is complete and matches its format.'),
+            ],
+            'unsupported' => [
+                $view->translate('Unsupported format'),
+                $view->translate('Export the model in a supported format without extra extensions.'),
+            ],
+            'render' => [
+                $view->translate('Viewer unavailable'),
+                $view->translate('Reload the page or try a browser with WebGL enabled.'),
+            ],
+            'load' => [
+                $view->translate('Could not load the model'),
+                $view->translate('Check the format and make sure all related files are accessible.'),
+            ],
         ];
         $html = ' role="status" aria-live="polite" aria-atomic="true" data-viewer-status="loading"';
-        foreach ($messages as $key => $message) {
-            $html .= ' data-error-' . $key . '="' . $view->escapeHtmlAttr($message) . '"';
+        foreach ($messages as $key => [$title, $help]) {
+            $html .= ' data-error-' . $key . '="' . $view->escapeHtmlAttr($title) . '"'
+                . ' data-error-' . $key . '-help="' . $view->escapeHtmlAttr($help) . '"';
         }
         return $html;
     }

@@ -11,7 +11,9 @@
 function showStlError(element, key) {
   element.dataset.viewerStatus = 'error';
   element.style.display = '';
-  element.textContent = element.dataset[key];
+  const title = document.createElement('strong');
+  title.textContent = element.dataset[key];
+  element.replaceChildren(title, ' ' + element.dataset[key + 'Help']);
 }
 
 /**

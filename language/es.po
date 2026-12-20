@@ -497,24 +497,44 @@ msgstr "Altura"
 #~ msgstr "Elija la iluminación predeterminada para las escenas de Babylon.js."
 
 #: src/Media/FileRenderer/Abstract3DRenderer.php:368
-msgid "Could not retrieve the model or a related file. Check file access and try again."
-msgstr "No se pudo obtener el modelo o un archivo asociado. Compruebe el acceso a los archivos e inténtelo de nuevo."
+msgid "File unavailable"
+msgstr "Archivo no disponible"
 
-#: src/Media/FileRenderer/Abstract3DRenderer.php:371
-msgid "Could not read the model. Check that the file is complete and matches its format."
-msgstr "No se pudo leer el modelo. Compruebe que el archivo esté completo y corresponda a su formato."
+#: src/Media/FileRenderer/Abstract3DRenderer.php:369
+msgid "Check that you can open the model and its related files."
+msgstr "Compruebe que puede abrir el modelo y sus archivos asociados."
 
-#: src/Media/FileRenderer/Abstract3DRenderer.php:374
-msgid "Unsupported model format or extension. Try exporting a compatible version."
-msgstr "El formato o la extensión del modelo no son compatibles. Pruebe a exportar una versión compatible."
+#: src/Media/FileRenderer/Abstract3DRenderer.php:372
+msgid "Could not read the model"
+msgstr "No se pudo leer el modelo"
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:373
+msgid "Check that the file is complete and matches its format."
+msgstr "Compruebe que el archivo esté completo y corresponda a su formato."
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:376
+msgid "Unsupported format"
+msgstr "Formato no compatible"
 
 #: src/Media/FileRenderer/Abstract3DRenderer.php:377
-msgid "Could not display the model. Reload the page or try a browser with WebGL enabled."
-msgstr "No se pudo mostrar el modelo. Recargue la página o pruebe un navegador con WebGL activado."
+msgid "Export the model in a supported format without extra extensions."
+msgstr "Exporte el modelo en un formato compatible sin extensiones adicionales."
 
 #: src/Media/FileRenderer/Abstract3DRenderer.php:380
-msgid "Could not load the model. Check file access, related files and format support."
-msgstr "No se pudo cargar el modelo. Compruebe el acceso, los archivos asociados y la compatibilidad del formato."
+msgid "Viewer unavailable"
+msgstr "Visor no disponible"
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:381
+msgid "Reload the page or try a browser with WebGL enabled."
+msgstr "Recargue la página o pruebe un navegador con WebGL activado."
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:384
+msgid "Could not load the model"
+msgstr "No se pudo cargar el modelo"
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:385
+msgid "Check the format and make sure all related files are accessible."
+msgstr "Compruebe el formato y el acceso a todos los archivos asociados."
 
 #: src/Media/FileRenderer/Viewer3DRenderer.php:44
 msgid "Unsupported model file extension. Use GLB, glTF or STL."

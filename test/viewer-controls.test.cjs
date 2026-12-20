@@ -2,6 +2,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { withStatus, createElement } = require('./Support/viewer-status.cjs');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
@@ -241,13 +242,14 @@ function model(src = '/sample.glb', loaded = false) {
     const viewer = listening({ src, loaded, getAttribute: () => viewer.src });
     const status = { textContent: 'Loading', dataset: { errorLoad: 'Unknown', errorFetch: 'Unavailable',
         errorUnsupported: 'Unsupported', errorDecode: 'Invalid file', errorRender: 'Cannot display' } };
+    withStatus(status);
     const stage = makeStage({ viewer, status, fullscreen: false });
     return { stage, viewer, status };
 }
 
 function installModels(models, library = true) {
     const document = makeDocument(models.map(m => m.stage));
-    document.createElement = () => ({});
+    document.createElement = createElement;
     const timers = [];
     for (const { stage } of models) {
         stage.querySelector('model-viewer').matches = selector => selector === ':defined' && library;
@@ -284,7 +286,7 @@ test('the failing model alone gets a safe message, even without fullscreen suppo
         [undefined, 'Unknown']
     ]) {
         bad.viewer.fire('error', { detail });
-        assert.equal(bad.status.textContent, expected);
+        assert.equal(bad.status.firstElementChild.textContent, expected);
         assert.equal(bad.status.hidden, false);
         assert.equal(good.status.hidden, true);
     }
@@ -301,7 +303,7 @@ test('a deferred source, a cached model and an empty URL have distinct states', 
     assert.equal(cached.status.hidden, true);
     cached.viewer.change();
     assert.equal(cached.status.hidden, true, 'a theme reassigning the same URL keeps the loaded model');
-    assert.equal(empty.status.textContent, 'Unavailable');
+    assert.equal(empty.status.firstElementChild.textContent, 'Unavailable');
     deferred.viewer.src = '/next.glb';
     deferred.viewer.change();
     assert.equal(deferred.status.hidden, false);
@@ -312,9 +314,9 @@ test('a late HTTP status can refine a failure without interfering with a new sou
     const { stage, viewer, status } = model('/missing.glb');
     const flush = installModels([{ stage }]);
     viewer.fire('error');
-    assert.equal(status.textContent, 'Unknown');
+    assert.equal(status.firstElementChild.textContent, 'Unknown');
     flush();
-    assert.equal(status.textContent, 'Unavailable');
+    assert.equal(status.firstElementChild.textContent, 'Unavailable');
 
     const next = model('/missing.glb');
     const finish = installModels([next]);
@@ -329,5 +331,5 @@ test('a late HTTP status can refine a failure without interfering with a new sou
 test('an unavailable model-viewer library leaves a visible error', () => {
     const missing = model();
     installModels([missing], false);
-    assert.equal(missing.status.textContent, 'Cannot display');
+    assert.equal(missing.status.firstElementChild.textContent, 'Cannot display');
 });

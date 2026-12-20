@@ -21,7 +21,8 @@ Throttle the connection to inspect the loading state. Stop the server after test
 | Missing GLB and STL | The intentional 404s leave a retrieval or general load message. |
 | Missing buffer | The glTF loads but its deliberately absent companion file leaves an error. |
 | Empty STL | A read error appears even if the transfer completes. |
-| Repeat at phone width | Text wraps inside its own viewer. Working neighbours still respond. |
+| Inspect an error | A bold title sits above a short next step. The white panel matches the viewer controls and has no coloured stripe. |
+| Repeat at phone width and 200% text size | The title and guidance wrap inside their own viewer, clear of controls. Working neighbours still respond. |
 | Block the viewer library or disable WebGL, then reload | A display error appears in the affected viewer. Restore the library and reload to recover. |
 | Inspect the accessibility tree | A visible message is a polite, atomic status. No error contains a path, response body or exception. |
 | Default glTF controls | Help and fullscreen remain usable where supported. |

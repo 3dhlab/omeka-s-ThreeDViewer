@@ -29,13 +29,18 @@
         }
         const loading = status.textContent;
         let source = viewer.getAttribute('src');
+        let failure;
         function fail(key) {
+            failure = key;
             status.dataset.viewerStatus = 'error';
-            status.textContent = status.dataset[key];
+            const title = document.createElement('strong');
+            title.textContent = status.dataset[key];
+            status.replaceChildren(title, ' ' + status.dataset[key + 'Help']);
             status.hidden = false;
         }
         function start() {
             // Themes can defer assigning src while a poster is displayed.
+            failure = null;
             status.hidden = source === null;
             status.dataset.viewerStatus = 'loading';
             status.textContent = loading;
@@ -63,7 +68,7 @@
             const url = document.createElement('a');
             url.href = failedSource;
             function check() {
-                if (source !== failedSource || status.hidden || status.textContent !== status.dataset.errorLoad) {
+                if (source !== failedSource || status.hidden || failure !== 'errorLoad') {
                     return true;
                 }
                 const entry = window.performance.getEntriesByName(url.href, 'resource').at(-1);
