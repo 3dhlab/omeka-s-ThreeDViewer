@@ -17,7 +17,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/Media/FileRenderer/BabylonRenderer.php:71
+#: src/Media/FileRenderer/BabylonRenderer.php:57
+#: src/Media/FileRenderer/GlbRenderer.php:54
+#: src/Media/FileRenderer/StlRenderer.php:57
 msgid "Loading 3D model..."
 msgstr ""
 
@@ -431,11 +433,11 @@ msgstr ""
 msgid "0 is level with the model, 90 is overhead, -90 is from below."
 msgstr ""
 
-#: src/Media/FileRenderer/BabylonRenderer.php:57
+#: src/Media/FileRenderer/BabylonRenderer.php:43
 msgid "Babylon.js Viewer"
 msgstr ""
 
-#: src/Media/FileRenderer/StlRenderer.php:42
+#: src/Media/FileRenderer/StlRenderer.php:34
 msgid "STL Viewer"
 msgstr ""
 
@@ -470,4 +472,28 @@ msgstr ""
 
 #: src/Media/FileRenderer/Abstract3DRenderer.php:213
 msgid "Height"
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:368
+msgid "Could not retrieve the model or a related file. Check file access and try again."
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:371
+msgid "Could not read the model. Check that the file is complete and matches its format."
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:374
+msgid "Unsupported model format or extension. Try exporting a compatible version."
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:377
+msgid "Could not display the model. Reload the page or try a browser with WebGL enabled."
+msgstr ""
+
+#: src/Media/FileRenderer/Abstract3DRenderer.php:380
+msgid "Could not load the model. Check file access, related files and format support."
+msgstr ""
+
+#: src/Media/FileRenderer/Viewer3DRenderer.php:44
+msgid "Unsupported model file extension. Use GLB, glTF or STL."
 msgstr ""

@@ -58,6 +58,8 @@ function makeStage(options) {
         button,
         requests: 0,
         querySelector(selector) {
+            if (selector === 'model-viewer') return opts.viewer;
+            if (selector === '[data-viewer-status]') return opts.status;
             if (selector !== FULLSCREEN_BUTTON) {
                 throw new Error('Unexpected selector: ' + selector);
             }
@@ -233,4 +235,99 @@ test('A stage already marked ready is skipped, though its label still follows th
     assert.equal(stage.button.count('click'), 0);
     assert.equal(stage.button.hidden, false, 'not hidden by a second install');
     assert.equal(label(stage), EXIT);
+});
+
+function model(src = '/sample.glb', loaded = false) {
+    const viewer = listening({ src, loaded, getAttribute: () => viewer.src });
+    const status = { textContent: 'Loading', dataset: { errorLoad: 'Unknown', errorFetch: 'Unavailable',
+        errorUnsupported: 'Unsupported', errorDecode: 'Invalid file', errorRender: 'Cannot display' } };
+    const stage = makeStage({ viewer, status, fullscreen: false });
+    return { stage, viewer, status };
+}
+
+function installModels(models, library = true) {
+    const document = makeDocument(models.map(m => m.stage));
+    document.createElement = () => ({});
+    const timers = [];
+    for (const { stage } of models) {
+        stage.querySelector('model-viewer').matches = selector => selector === ':defined' && library;
+    }
+    let available = false;
+    const window = {
+        setTimeout: () => {},
+        PerformanceObserver: class {
+            constructor(callback) { this.callback = callback; }
+            observe() { timers.push(() => { available = true; this.callback(); }); }
+            disconnect() {}
+        },
+        performance: { getEntriesByName: url => available && url === '/missing.glb' ? [{ responseStatus: 404 }] : [] }
+    };
+    class MutationObserver {
+        constructor(callback) { this.callback = callback; }
+        observe(viewer) { viewer.change = this.callback; }
+    }
+    runInNewContext(source, { document, window, MutationObserver });
+    return () => timers.splice(0).forEach(f => f());
+}
+
+test('the failing model alone gets a safe message, even without fullscreen support', () => {
+    const good = model();
+    const bad = model();
+    installModels([good, bad]);
+    good.viewer.fire('load');
+    for (const [detail, expected] of [
+        [{ type: 'webglcontextlost' }, 'Cannot display'],
+        [{ sourceError: new SyntaxError('/private') }, 'Invalid file'],
+        [{ sourceError: new Error('Unsupported extension SECRET') }, 'Unsupported'],
+        [{ sourceError: new Error('Failed to fetch /private') }, 'Unavailable'],
+        [{ sourceError: new Error('internal details') }, 'Unknown'],
+        [undefined, 'Unknown']
+    ]) {
+        bad.viewer.fire('error', { detail });
+        assert.equal(bad.status.textContent, expected);
+        assert.equal(bad.status.hidden, false);
+        assert.equal(good.status.hidden, true);
+    }
+    bad.viewer.fire('load');
+    assert.equal(bad.status.hidden, true);
+});
+
+test('a deferred source, a cached model and an empty URL have distinct states', () => {
+    const deferred = model(null);
+    const cached = model('/cached.glb', true);
+    const empty = model('');
+    installModels([deferred, cached, empty]);
+    assert.equal(deferred.status.hidden, true);
+    assert.equal(cached.status.hidden, true);
+    cached.viewer.change();
+    assert.equal(cached.status.hidden, true, 'a theme reassigning the same URL keeps the loaded model');
+    assert.equal(empty.status.textContent, 'Unavailable');
+    deferred.viewer.src = '/next.glb';
+    deferred.viewer.change();
+    assert.equal(deferred.status.hidden, false);
+    assert.equal(deferred.status.textContent, 'Loading');
+});
+
+test('a late HTTP status can refine a failure without interfering with a new source', () => {
+    const { stage, viewer, status } = model('/missing.glb');
+    const flush = installModels([{ stage }]);
+    viewer.fire('error');
+    assert.equal(status.textContent, 'Unknown');
+    flush();
+    assert.equal(status.textContent, 'Unavailable');
+
+    const next = model('/missing.glb');
+    const finish = installModels([next]);
+    next.viewer.fire('error');
+    next.viewer.src = '/new.glb';
+    next.viewer.change();
+    finish();
+    assert.equal(next.status.textContent, 'Loading');
+    assert.equal(next.status.dataset.viewerStatus, 'loading');
+});
+
+test('an unavailable model-viewer library leaves a visible error', () => {
+    const missing = model();
+    installModels([missing], false);
+    assert.equal(missing.status.textContent, 'Cannot display');
 });

@@ -27,7 +27,7 @@ class Viewer3DRenderer implements RendererInterface
     {
         if (!$this->is3DFile($media)) {
             // Get URLs correctly using view helpers
-            $fileUrl = $media->originalUrl();
+            $fileUrl = $media->originalUrl() ?? '';
             $fileName = pathinfo($fileUrl, PATHINFO_BASENAME);
 
             // Use the view helper for the default thumbnail URL
@@ -37,13 +37,20 @@ class Viewer3DRenderer implements RendererInterface
             $html .= '<a href="' . $view->escapeHtmlAttr($fileUrl) . '" title="'
                 . $view->escapeHtmlAttr($fileName) . '">';
             $html .= '<img src="' . $view->escapeHtmlAttr($thumbnailUrl) . '" alt="">';
-            $html .= '</a></div>';
+            $html .= '</a>';
+            // Generic binary and text files share this renderer. Only flag known model media.
+            if (str_starts_with((string) $media->mediaType(), 'model/')) {
+                $html .= '<p role="status">' . $view->escapeHtml($view->translate(
+                    'Unsupported model file extension. Use GLB, glTF or STL.'
+                )) . '</p>';
+            }
+            $html .= '</div>';
             
             return $html;
         }
 
         $library = $this->getDefaultLibrary($view);
-        $filename = $media->filename();
+        $filename = $media->filename() ?? '';
 
         if ($library === 'babylon') {
             error_log("Rendering 3D file with Babylon.js: $filename");
@@ -71,7 +78,7 @@ class Viewer3DRenderer implements RendererInterface
      */
     private function is3DFile(MediaRepresentation $media): bool
     {
-        $filename = $media->filename();
+        $filename = $media->filename() ?? '';
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
         $is3D = in_array($extension, ['stl', 'glb', 'gltf'], true);
 

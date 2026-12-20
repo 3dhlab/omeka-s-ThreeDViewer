@@ -30,6 +30,7 @@ class Element {
 function initialise(blocks, viewerBlocks, { failFirst = false, observe = false } = {}) {
     const viewers = viewerBlocks.map((block, i) => {
         const element = new Element('threedviewer-stl-loading', 0, 0);
+        Object.assign(element.dataset, { errorDecode: 'Invalid file', errorRender: 'Cannot display' });
         element.dataset.stlUrl = '/mesh' + i + '.stl';
         block.appendChild(element);
         return element;
@@ -162,22 +163,22 @@ test('a viewer that fails to start says so, and the others still start', () => {
     const second = new Element('media-render file', 400, 300);
     const { renderers, viewers, errors } = initialise([first, second], [first, second], { failFirst: true });
 
-    assert.equal(viewers[0].textContent, 'Error: Could not show the model');
-    assert.equal(errors.length, 1, 'the error is logged');
+    assert.equal(viewers[0].textContent, 'Cannot display');
+    assert.deepEqual(errors, [], 'no renderer details logged');
     assert.equal(renderers.length, 1);
     assert.equal(renderers[0].domElement.parentElement, second, 'the second viewer starts all the same');
     assert.ok(viewers[1].threedviewerStl);
 });
 
-test('a model that downloads but fails to load shows its error, though its message was hidden', () => {
+test('transfer completion keeps the status visible until parsing succeeds or fails', () => {
     const block = new Element('media-render file', 800, 500);
     const { viewers: [viewer], callbacks: [loading] } = initialise([block], [block]);
 
     loading.onProgress({ lengthComputable: true, loaded: 10, total: 10 });
-    assert.equal(viewer.style.display, 'none', 'hidden once downloaded');
+    assert.notEqual(viewer.style.display, 'none', 'still parsing');
     loading.onError(new Error('not an STL'));
-    assert.equal(viewer.style.display, '', 'shown again');
-    assert.equal(viewer.textContent, 'Error loading STL model. Please verify the file exists.');
+    assert.equal(viewer.style.display, '', 'still visible');
+    assert.equal(viewer.textContent, 'Invalid file');
 });
 
 test('a viewer renders only while it is on screen', () => {
@@ -275,7 +276,9 @@ function stlViewer({ dataset = {}, url = '/files/model.stl', width = 800, height
     };
     const container = { clientWidth: width, clientHeight: height, children: [],
         appendChild(child) { this.children.push(child); } };
-    const element = { dataset: Object.assign(url ? { stlUrl: url } : {}, dataset), style: {},
+    const element = { textContent: 'Loading', style: {},
+        dataset: Object.assign({ errorFetch: 'Unavailable', errorRender: 'Cannot display', errorDecode: 'Invalid file' },
+            url ? { stlUrl: url } : {}, dataset),
         parentElement: container };
     let ready;
     const window = { addEventListener: (type, listener, capture) => made.listeners.push({ type, listener, capture }) };
@@ -541,38 +544,47 @@ test('an up axis other than z leaves the file as it is', () => {
 test('the loading message shows the download\'s progress', () => {
     const { element, loading } = stlViewer();
     loading.onProgress({ lengthComputable: false, loaded: 5, total: 0 });
-    assert.equal(element.textContent, undefined, 'nothing to show without a length');
+    assert.equal(element.textContent, 'Loading', 'no percentage without a length');
     assert.equal(element.style.display, undefined);
 
     loading.onProgress({ lengthComputable: true, loaded: 1, total: 3 });
-    assert.equal(element.textContent, 'Loading STL model: 33%');
+    assert.equal(element.textContent, 'Loading 33%');
     assert.equal(element.style.display, undefined, 'shown while downloading');
     loading.onProgress({ lengthComputable: true, loaded: 2, total: 3 });
-    assert.equal(element.textContent, 'Loading STL model: 67%', 'rounded');
+    assert.equal(element.textContent, 'Loading 67%', 'rounded');
     loading.onProgress({ lengthComputable: true, loaded: 199, total: 200 });
-    assert.equal(element.textContent, 'Loading STL model: 100%');
-    assert.equal(element.style.display, 'none', 'hidden at 100%');
+    assert.equal(element.textContent, 'Loading 100%');
+    assert.notEqual(element.style.display, 'none', 'still parsing at 100%');
 });
 
-test('a model that fails to load says so in red, and the error is logged', () => {
-    const { element, loading, made } = stlViewer();
-    const error = new Error('404');
-    loading.onError(error);
-    assert.equal(element.textContent, 'Error loading STL model. Please verify the file exists.');
-    assert.equal(element.style.backgroundColor, 'rgba(255,0,0,0.7)');
+test('a failed request and a malformed file get different fixed messages', () => {
+    for (const [failure, expected] of [[{ target: { status: 404, responseText: 'private' } }, 'Unavailable'],
+        [new Error('/private/file'), 'Invalid file']]) {
+        const { element, loading, made } = stlViewer();
+        loading.onError(failure);
+        loading.onProgress({ lengthComputable: true, total: 1, loaded: 1 });
+        assert.equal(element.textContent, expected);
+        assert.equal(element.dataset.viewerStatus, 'error');
+        assert.equal(element.style.display, '');
+        assert.deepEqual(made.errors, []);
+    }
+});
+
+test('an STL without a usable triangle never gets framed as a successful model', () => {
+    const { T, element, loading, geometry, viewer } = stlViewer();
+    loading.onLoad(new T.BufferGeometry());
+    assert.equal(element.textContent, 'Invalid file');
+    loading.onLoad(geometry([1, 1, 1], [1, 1, 1]));
     assert.equal(element.style.display, '');
-    assert.equal(made.errors.length, 1);
-    assert.equal(made.errors[0][1], error);
+    assert.equal(viewer.scene.children.some(child => child.isMesh), false);
 });
 
 test('without a model URL, the viewer says so and starts nothing', () => {
     const { element, made, viewer } = stlViewer({ url: '' });
-    assert.equal(element.textContent, 'Error: Could not load the model');
+    assert.equal(element.textContent, 'Unavailable');
     assert.equal(viewer, undefined);
     assert.equal(made.renderers.length, 0);
     assert.equal(made.loads.length, 0);
-    assert.equal(made.errors.length, 1, 'logged');
-    assert.equal(made.errors[0][0], 'STL model URL not found');
 });
 
 test('resizing follows the container with a ResizeObserver where there is one', () => {
@@ -762,13 +774,15 @@ test('the viewers start once the DOM has loaded', () => {
     assert.equal(stlViewer().made.documentEvent, 'DOMContentLoaded');
 });
 
-test('a viewer that cannot start shows why in red, and logs the error', () => {
+test('a renderer failure stays local and never exposes diagnostics', () => {
     const { element, made } = stlViewer({ failRenderer: true });
-    assert.equal(element.textContent, 'Error: Could not show the model');
-    assert.equal(element.style.backgroundColor, 'rgba(255,0,0,0.7)');
-    assert.equal(made.errors.length, 1);
-    assert.equal(made.errors[0][0], 'Error starting the STL viewer');
-    assert.equal(made.errors[0][1].message, 'Error creating WebGL context.');
+    assert.equal(element.textContent, 'Cannot display');
+    assert.equal(element.dataset.viewerStatus, 'error');
+    assert.deepEqual(made.errors, []);
+    const running = stlViewer();
+    running.renderer.render = () => { throw new Error('private'); };
+    running.runFrame();
+    assert.equal(running.element.textContent, 'Cannot display');
 });
 
 test('a container resized while the model downloads is followed once it has loaded', () => {

@@ -323,6 +323,19 @@
 
     function initialiseCanvas(canvas, attempt) {
         const currentAttempt = attempt || 0;
+        const loadingElement = canvas.dataset.loadingId ? document.getElementById(canvas.dataset.loadingId) : null;
+        function fail(key) {
+            if (loadingElement) {
+                loadingElement.dataset.viewerStatus = 'error';
+                loadingElement.textContent = loadingElement.dataset[key];
+                loadingElement.classList.remove('hidden');
+            }
+        }
+
+        if (!canvas.dataset.modelUrl) {
+            fail('errorFetch');
+            return;
+        }
 
         if (!window.BABYLON) {
             if (currentAttempt < 10) {
@@ -330,12 +343,22 @@
                     initialiseCanvas(canvas, currentAttempt + 1);
                 }, 100);
             } else {
-                console.error('Babylon.js is not available.');
+                fail('errorRender');
             }
             return;
         }
 
+        try {
+            startViewer(canvas, loadingElement, fail);
+        } catch {
+            fail('errorRender');
+        }
+    }
+
+    function startViewer(canvas, loadingElement, fail) {
         const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+        // Keep Babylon's built-in loading screen from covering other viewers on the page.
+        engine.loadingScreen = { displayLoadingUI() {}, hideLoadingUI() {} };
         canvas.dataset.initialised = 'true';
         const scene = new BABYLON.Scene(engine);
         scene.clearColor = hexToColor4(canvas.dataset.backgroundColor || '#b5b5b5');
@@ -376,13 +399,6 @@
         // Only the preset's or the rig's lights, not any the model brings with it
         const presetLights = scene.lights.slice();
 
-        const loadingElement = canvas.dataset.loadingId ? document.getElementById(canvas.dataset.loadingId) : null;
-
-        if (!canvas.dataset.modelUrl) {
-            console.error('Babylon viewer requires a model URL.');
-            return;
-        }
-
         const { rootUrl, fileName } = splitUrl(canvas.dataset.modelUrl);
         // Set only for STL files whose up axis is chosen
         const stlUpAxis = canvas.dataset.stlUpAxis;
@@ -396,40 +412,49 @@
 
         // loadedMeshes: the model's own meshes, where the loader reports them
         const onLoaded = function (loadedMeshes) {
-            if (loadingElement) {
-                loadingElement.classList.add('hidden');
+            try {
+                const meshes = scene.meshes.filter(function (mesh) {
+                    return mesh && mesh.name !== '__root__';
+                });
+                // A loader may accept an empty STL and create a mesh with no vertices.
+                if (!meshes.some(mesh => mesh.getTotalVertices?.() !== 0)) {
+                    fail('errorDecode');
+                    return;
+                }
+                frameModel(loadedMeshes, meshes);
+                if (loadingElement && loadingElement.dataset.viewerStatus !== 'error') {
+                    loadingElement.classList.add('hidden');
+                }
+            } catch {
+                fail('errorRender');
             }
+        };
 
+        function frameModel(loadedMeshes, meshes) {
             // Before anything measures the model: framing, the environment's ground and skybox
             if (stlUpAxis === 'y') {
                 loadedMeshes.forEach(turnStlFileYUp);
             }
 
-            const meshes = scene.meshes.filter(function (mesh) {
-                return mesh && mesh.name !== '__root__';
-            });
+            const minMax = BABYLON.Mesh.MinMax(meshes);
+            const center = BABYLON.Vector3.Center(minMax.min, minMax.max);
+            const extents = minMax.max.subtract(minMax.min);
+            const boundingInfo = new BABYLON.BoundingInfo(minMax.min, minMax.max);
+            const maxExtent = Math.max(extents.x, extents.y, extents.z, 1);
 
-            if (meshes.length) {
-                const minMax = BABYLON.Mesh.MinMax(meshes);
-                const center = BABYLON.Vector3.Center(minMax.min, minMax.max);
-                const extents = minMax.max.subtract(minMax.min);
-                const boundingInfo = new BABYLON.BoundingInfo(minMax.min, minMax.max);
-                const maxExtent = Math.max(extents.x, extents.y, extents.z, 1);
+            if (camera && camera.setTarget) {
+                camera.setTarget(center);
+            }
 
-                if (camera && camera.setTarget) {
-                    camera.setTarget(center);
-                }
-
-                if (camera instanceof BABYLON.ArcRotateCamera) {
-                    configureArcCamera(camera, boundingInfo);
-                } else if (camera instanceof BABYLON.UniversalCamera) {
-                    const fallbackExtent = Math.max(maxExtent, 1);
-                    const offset = Math.max(boundingInfo.boundingSphere.radius * 2.5, fallbackExtent * 1.5);
-                    camera.position = center.add(new BABYLON.Vector3(offset, offset, -offset));
-                    const radius = Math.max(boundingInfo.boundingSphere.radius, 0.05);
-                    camera.minZ = Math.max(radius * 0.02, 0.001);
-                    camera.maxZ = Math.max(radius * 200, offset * 20);
-                }
+            if (camera instanceof BABYLON.ArcRotateCamera) {
+                configureArcCamera(camera, boundingInfo);
+            } else if (camera instanceof BABYLON.UniversalCamera) {
+                const fallbackExtent = Math.max(maxExtent, 1);
+                const offset = Math.max(boundingInfo.boundingSphere.radius * 2.5, fallbackExtent * 1.5);
+                camera.position = center.add(new BABYLON.Vector3(offset, offset, -offset));
+                const radius = Math.max(boundingInfo.boundingSphere.radius, 0.05);
+                camera.minZ = Math.max(radius * 0.02, 0.001);
+                camera.maxZ = Math.max(radius * 200, offset * 20);
             }
 
             // Before the environment's skybox and ground: only the model's own materials count
@@ -460,13 +485,21 @@
                     console.warn('Unable to show Babylon.js inspector.', error);
                 });
             }
-        };
+        }
+
         const onError = function (_, message, exception) {
-            if (loadingElement) {
-                loadingElement.textContent = 'Unable to load 3D model';
-                loadingElement.classList.remove('hidden');
+            const cause = exception?.innerError || exception;
+            const reason = cause?.message || message || '';
+            if (cause?.request || /failed to fetch|error status:|failed to load .*: [45]\d\d/i.test(reason)) {
+                fail('errorFetch');
+            } else if (/unsupported (format|extension)|extension .* is not available|no plugin/i.test(reason)) {
+                fail('errorUnsupported');
+            } else if (['SyntaxError', 'RangeError'].includes(cause?.name)
+                || /invalid magic|invalid json|unexpected token/i.test(reason)) {
+                fail('errorDecode');
+            } else {
+                fail('errorLoad');
             }
-            console.error('Babylon.js loader error:', message, exception);
         };
 
         if (stlUpAxis) {
@@ -487,7 +520,12 @@
         }
 
         engine.runRenderLoop(function () {
-            scene.render();
+            try {
+                scene.render();
+            } catch {
+                engine.stopRenderLoop();
+                fail('errorRender');
+            }
         });
 
         viewerEngines.push(engine);

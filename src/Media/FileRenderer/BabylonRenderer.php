@@ -36,20 +36,6 @@ class BabylonRenderer extends Abstract3DRenderer implements RendererInterface
                 touch-action: none;
                 display: block;
             }
-            .babylon-loading {
-                position: absolute;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-                background: rgba(0, 0, 0, 0.75);
-                color: #ffffff;
-                padding: 12px 18px;
-                border-radius: 4px;
-                z-index: 2;
-            }
-            .hidden {
-                display: none !important;
-            }
         ');
 
         $infoPanel = $this->renderInfoPanel(
@@ -58,7 +44,7 @@ class BabylonRenderer extends Abstract3DRenderer implements RendererInterface
             $config['showGrid']
         );
 
-        $rawUrl = $media->originalUrl();
+        $rawUrl = $media->originalUrl() ?? '';
         $protocolRelativeUrl = preg_replace('/^https?:/', '', $rawUrl);
 
         $suffix = $this->idSuffix($view, $media);
@@ -67,7 +53,7 @@ class BabylonRenderer extends Abstract3DRenderer implements RendererInterface
 
         return '<div class="threedviewer-babylon-container">'
             . $infoPanel
-            . '<div id="' . $loadingId . '" class="babylon-loading">'
+            . '<div id="' . $loadingId . '" class="babylon-loading"' . $this->statusAttributes($view) . '>'
             . $view->escapeHtml($view->translate('Loading 3D model...'))
             . '</div>'
             . '<canvas id="' . $canvasId . '" class="threedviewer-babylon-canvas" '

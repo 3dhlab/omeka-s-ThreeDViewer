@@ -344,6 +344,8 @@ function babylonViewer({ dataset = {}, meshes = [{ name: 'model', min: [0, 0, 0]
         BABYLON.STLFileLoader = { DO_NOT_ALTER_FILE_COORDINATES: true };
     }
     const loading = { textContent: 'Loading', classes: new Set(),
+        dataset: { errorLoad: 'Unknown', errorFetch: 'Unavailable', errorDecode: 'Invalid file',
+            errorUnsupported: 'Unsupported', errorRender: 'Cannot display' },
         classList: { add: (c) => loading.classes.add(c), remove: (c) => loading.classes.delete(c) } };
     const canvas = { dataset: Object.assign({ modelUrl: '/files/model.glb' },
         loadingElement ? { loadingId: 'loading-1' } : {}, dataset) };
@@ -437,7 +439,7 @@ test('before the page has loaded, the viewer waits for it; once interactive, it 
 });
 
 test('without Babylon.js, the viewer tries again every 100 ms, ten times, then gives up', () => {
-    const { made, BABYLON } = babylonViewer({ babylon: false });
+    const { made, BABYLON, loading } = babylonViewer({ babylon: false });
     for (let i = 0; i < 10; i++) {
         assert.equal(made.timeouts.length, i + 1, 'try ' + (i + 1));
         assert.equal(made.timeouts[i].delay, 100);
@@ -445,7 +447,7 @@ test('without Babylon.js, the viewer tries again every 100 ms, ten times, then g
     }
     assert.equal(made.timeouts.length, 10, 'no more tries');
     assert.equal(made.engines.length, 0);
-    assert.deepEqual(made.errors, [['Babylon.js is not available.']]);
+    assert.equal(loading.textContent, 'Cannot display');
 
     const late = babylonViewer({ babylon: false });
     late.made.timeouts[0].f();
@@ -514,8 +516,8 @@ test('lighting presets, scaled by data-light-brightness', () => {
 });
 
 test('without a model URL, the viewer says so and loads nothing', () => {
-    const { made } = babylonViewer({ dataset: { modelUrl: '' } });
-    assert.deepEqual(made.errors, [['Babylon viewer requires a model URL.']]);
+    const { made, loading } = babylonViewer({ dataset: { modelUrl: '' } });
+    assert.equal(loading.textContent, 'Unavailable');
     assert.equal(made.appends.length + made.imports.length, 0);
 });
 
@@ -670,18 +672,35 @@ test('the environment\'s light follows data-light-brightness, and is off with a 
     assert.equal(rigged.scene.environmentIntensity, 0);
 });
 
-test('a model that fails to load says so, and the error is logged', () => {
-    const { fail, loading, made } = babylonViewer();
-    loading.classes.add('hidden');
-    const exception = new Error('404');
-    fail('Unable to load', exception);
-    assert.equal(loading.textContent, 'Unable to load 3D model');
-    assert.equal(loading.classes.has('hidden'), false);
-    assert.deepEqual(made.errors, [['Babylon.js loader error:', 'Unable to load', exception]]);
-
+test('Babylon errors use fixed messages and stay in the failed viewer', () => {
+    const good = babylonViewer();
+    good.load();
+    for (const [cause, expected] of [[{ request: { status: 404 } }, 'Unavailable'],
+        [new RangeError('private'), 'Invalid file'], [new Error('Unsupported extension xyz'), 'Unsupported'],
+        [new Error('unknown'), 'Unknown']]) {
+        const { fail, loading, made } = babylonViewer();
+        loading.classes.add('hidden');
+        fail('/private/path', { innerError: cause });
+        assert.equal(loading.textContent, expected);
+        assert.equal(loading.classes.has('hidden'), false);
+        assert.equal(loading.dataset.viewerStatus, 'error');
+        assert.deepEqual(made.errors, []);
+        assert.equal(good.loading.classes.has('hidden'), true);
+    }
     const imported = babylonViewer({ dataset: { stlUpAxis: 'z' } });
     imported.fail('bad', null);
-    assert.equal(imported.loading.textContent, 'Unable to load 3D model', 'importing too');
+    assert.equal(imported.loading.textContent, 'Unknown', 'importing too');
+});
+
+test('Babylon reports empty geometry and errors while framing a loaded model', () => {
+    const empty = babylonViewer();
+    empty.model[0].getTotalVertices = () => 0;
+    empty.load();
+    assert.equal(empty.loading.textContent, 'Invalid file');
+    const failed = babylonViewer();
+    failed.camera.setTarget = () => { throw new Error('private'); };
+    failed.load();
+    assert.equal(failed.loading.textContent, 'Cannot display');
 });
 
 test('without a loading element, loading and failing still work', () => {
@@ -690,7 +709,7 @@ test('without a loading element, loading and failing still work', () => {
     load();
     assert.equal(camera.radius, Math.sqrt(12) / 2 * 2.2);
     fail('bad', null);
-    assert.equal(made.errors.length, 1);
+    assert.deepEqual(made.errors, []);
 });
 
 test('the inspector is shown only when asked for and available', () => {
@@ -767,7 +786,7 @@ test('once loaded, the rig is aimed from the camera\'s side, and scaled for PBR 
 
     const empty = babylonViewer({ lighting: true, dataset: { lights: RIG }, meshes: [] });
     empty.load();
-    near(empty.scene.lights[1].intensity, Math.PI, 'no meshes: as PBR');
+    assert.equal(empty.loading.textContent, 'Invalid file');
 
     const right = babylonViewer({ lighting: true, dataset: { lights: RIG } });
     right.scene.useRightHandedSystem = true;

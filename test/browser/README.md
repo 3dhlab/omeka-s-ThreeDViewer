@@ -1,0 +1,30 @@
+# Model feedback browser matrix
+
+Use a disposable checkout with PHP 8.3 or later. These synthetic fixtures use the module's PHP
+renderers and test doubles. They require no Omeka installation, database or collection files.
+From the repository root, create the two pages and serve the test copy on loopback only.
+
+~~~sh
+php test/browser/render.php > test/browser/default.html
+php test/browser/render.php babylon > test/browser/babylon.html
+php -S 127.0.0.1:8039
+~~~
+
+Open [default](http://127.0.0.1:8039/test/browser/default.html) and
+[Babylon](http://127.0.0.1:8039/test/browser/babylon.html) in Chromium, Firefox and WebKit with WebGL
+enabled. Babylon uses the module's usual CDN. Scroll each viewer into view to trigger lazy loading.
+Throttle the connection to inspect the loading state. Stop the server after testing.
+
+| Fixture or action | Expected result |
+| --- | --- |
+| Both triangles | Each model appears and its loading message disappears. Rotate the model. |
+| Missing GLB and STL | The intentional 404s leave a retrieval or general load message. |
+| Missing buffer | The glTF loads but its deliberately absent companion file leaves an error. |
+| Empty STL | A read error appears even if the transfer completes. |
+| Repeat at phone width | Text wraps inside its own viewer. Working neighbours still respond. |
+| Block the viewer library or disable WebGL, then reload | A display error appears in the affected viewer. Restore the library and reload to recover. |
+| Inspect the accessibility tree | A visible message is a polite, atomic status. No error contains a path, response body or exception. |
+| Default glTF controls | Help and fullscreen remain usable where supported. |
+
+The exact wording depends on the cause exposed by the loader. Browser developer tools may still
+log failed requests. The filenames above the models are fixture labels outside the viewers.

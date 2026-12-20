@@ -37,7 +37,7 @@ class StlRendererMutationTest extends TestCase
             . '<div class="threedviewer-stl-loading" id="threedviewer-stl-1"'
             . ' data-stl-url="//example.org/files/original/mesh.stl" data-foreground-color="#0000FF"'
             . ' data-background-color="#b5b5b5" data-auto-rotate="true" data-show-grid="false"'
-            . ' data-lighting-mode="model">Loading STL model...</div>'
+            . ' data-lighting-mode="model"' . ViewerStatus::ATTRIBUTES . '>Loading 3D model...</div>'
             . '</div>',
             $html
         );
@@ -92,8 +92,8 @@ class StlRendererMutationTest extends TestCase
             . "                height: 320px;\n                width: 100%;",
             $style
         );
-        $this->assertStringContainsString('.threedviewer-stl-loading {', $style);
-        $this->assertStringContainsString('.hidden { display: none !important; }', $style);
+        $this->assertContains('/modules/ThreeDViewer/css/viewer-status.css', $view->headLink()->files);
+        $this->assertStringNotContainsString('.hidden {', $style);
         $this->assertStringNotContainsString('body', $style);
     }
 
@@ -158,7 +158,7 @@ class StlRendererMutationTest extends TestCase
 
         $this->assertStringContainsString(
             ' data-show-grid="false" data-lighting-mode="model" data-stl-up-axis="z" data-light-brightness="2"'
-            . ' data-lighting-controls="true">Loading STL model...</div>'
+            . ' data-lighting-controls="true"' . ViewerStatus::ATTRIBUTES . '>Loading 3D model...</div>'
             . '<div class="threedviewer-lighting-toolbar">',
             $html
         );

@@ -1,0 +1,28 @@
+/* Anchor feedback to this model, including in fullscreen and on multi-model pages. */
+[data-viewer-status] {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(32ch, 90%);
+    padding: 0.7em 1em;
+    border-radius: 0.5em;
+    background: #202832;
+    color: #fff;
+    text-align: center;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+[data-viewer-status="error"] {
+    border-inline-start: 0.3em solid #ffac83;
+}
+
+[data-viewer-status][hidden],
+[data-viewer-status].hidden {
+    display: none;
+}

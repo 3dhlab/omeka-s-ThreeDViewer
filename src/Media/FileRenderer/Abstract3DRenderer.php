@@ -358,4 +358,32 @@ abstract class Abstract3DRenderer implements RendererInterface
 
         return $infoText;
     }
+
+    /** Keep renderer diagnostics out of the page. Only translated, fixed messages reach the status. */
+    protected function statusAttributes(PhpRenderer $view): string
+    {
+        $view->headLink()->appendStylesheet($view->assetUrl('css/viewer-status.css', 'ThreeDViewer'));
+        $messages = [
+            'fetch' => $view->translate(
+                'Could not retrieve the model or a related file. Check file access and try again.'
+            ),
+            'decode' => $view->translate(
+                'Could not read the model. Check that the file is complete and matches its format.'
+            ),
+            'unsupported' => $view->translate(
+                'Unsupported model format or extension. Try exporting a compatible version.'
+            ),
+            'render' => $view->translate(
+                'Could not display the model. Reload the page or try a browser with WebGL enabled.'
+            ),
+            'load' => $view->translate(
+                'Could not load the model. Check file access, related files and format support.'
+            ),
+        ];
+        $html = ' role="status" aria-live="polite" aria-atomic="true" data-viewer-status="loading"';
+        foreach ($messages as $key => $message) {
+            $html .= ' data-error-' . $key . '="' . $view->escapeHtmlAttr($message) . '"';
+        }
+        return $html;
+    }
 }

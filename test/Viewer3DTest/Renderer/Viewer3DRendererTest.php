@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Viewer3DTest\Renderer;
 
+use Viewer3DTest\Doubles\MutationBHostileTranslationRenderer;
+use Viewer3DTest\Doubles\MutationBHtml;
 use PHPUnit\Framework\TestCase;
 use Viewer3DTest\Doubles\DummyPhpRenderer;
 use ThreeDViewer\Media\FileRenderer\Viewer3DRenderer;
@@ -11,6 +13,8 @@ use Omeka\Api\Representation\MediaRepresentation;
 
 class Viewer3DRendererTest extends TestCase
 {
+    use MutationBHtml;
+
     private DummyPhpRenderer $view;
     private Viewer3DRenderer $renderer;
 
@@ -62,7 +66,7 @@ class Viewer3DRendererTest extends TestCase
 
         $this->assertStringContainsString('<div class="grid-overlay"></div>', $first);
         $this->assertStringContainsString('<div class="grid-overlay"></div>', $second);
-        $this->assertCount(1, $this->view->headLink()->files);
+        $this->assertCount(2, $this->view->headLink()->files);
     }
 
     public function testRendersStlWithCustomViewer(): void
@@ -108,7 +112,7 @@ class Viewer3DRendererTest extends TestCase
             $viewers[2]
         );
         $styles = implode("\n", $this->view->headStyle()->styles);
-        $this->assertStringContainsString('.threedviewer-stl-loading {', $styles);
+        $this->assertContains('/modules/ThreeDViewer/css/viewer-status.css', $this->view->headLink()->files);
         $this->assertStringNotContainsString('#loading', $styles);
     }
 
@@ -251,5 +255,44 @@ class Viewer3DRendererTest extends TestCase
         $view->setSettings(['threedviewer_lighting_mode' => 'viewer']);
         $this->renderer->render($view, $media, []);
         $this->assertContains($script, $view->headScript()->files);
+    }
+
+    public function testStatusTextAndEachErrorAreLocalTranslatedAndEscaped(): void
+    {
+        $view = new MutationBHostileTranslationRenderer();
+        foreach (['glb', 'gltf', 'stl', 'babylon'] as $format) {
+            $view->setSettings(['threedviewer_default_library' => $format]);
+            $name = $format === 'babylon' ? 'file.glb' : 'file.' . $format;
+            $media = new MediaRepresentation('https://example.org/' . $name, 'Model', $name);
+            $xpath = $this->parse($this->renderer->render($view, $media));
+            $status = $this->one($xpath, '/html/body/div/div[@role="status"]');
+            $this->assertSame('polite', $status->getAttribute('aria-live'));
+            $this->assertSame('true', $status->getAttribute('aria-atomic'));
+            $this->assertSame('loading', $status->getAttribute('data-viewer-status'));
+            $this->assertSame($view->translate('Loading 3D model...'), $status->textContent);
+            $this->assertSame(0, $xpath->query('//b')->length);
+            foreach (['fetch', 'decode', 'unsupported', 'render', 'load'] as $key) {
+                $this->assertStringEndsWith(
+                    MutationBHostileTranslationRenderer::TAIL,
+                    $status->getAttribute('data-error-' . $key)
+                );
+            }
+        }
+    }
+
+    public function testOnlyAnIdentifiedModelGetsAnUnsupportedExtensionMessageWithItsFallback(): void
+    {
+        $model = new class ('/example.obj', 'Sample', 'example.obj') extends MediaRepresentation {
+            public function mediaType(): ?string
+            {
+                return 'model/obj';
+            }
+        };
+        $html = $this->renderer->render($this->view, $model);
+        $this->assertStringContainsString('<a href="/example.obj"', $html);
+        $this->assertStringContainsString('<p role="status">Unsupported model file extension.', $html);
+        $file = new MediaRepresentation('/example.txt', 'Sample', 'example.txt');
+        $this->assertStringNotContainsString('role="status"', $this->renderer->render($this->view, $file));
+        $this->assertSame([], $this->view->headScript()->files);
     }
 }

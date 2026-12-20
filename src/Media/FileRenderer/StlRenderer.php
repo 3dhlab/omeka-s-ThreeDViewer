@@ -27,14 +27,6 @@ class StlRenderer extends Abstract3DRenderer implements RendererInterface
                 width: 100%;
                 overflow: hidden;
             }
-            .threedviewer-stl-loading {
-                position: absolute;
-                top: 50%; left: 50%;
-                transform: translate(-50%, -50%);
-                color: white; background: rgba(0,0,0,0.7);
-                padding: 15px; border-radius: 5px; z-index: 100;
-            }
-            .hidden { display: none !important; }
         ');
 
         $infoPanel = $this->renderInfoPanel(
@@ -43,7 +35,7 @@ class StlRenderer extends Abstract3DRenderer implements RendererInterface
             $config['showGrid']
         );
 
-        $rawUrl = $media->originalUrl();
+        $rawUrl = $media->originalUrl() ?? '';
         $protocolRelativeUrl = preg_replace('/^https?:/', '', $rawUrl);
         $modelUrl = $view->escapeHtmlAttr($protocolRelativeUrl);
         // The element carrying the viewer's settings: stl-viewer.js starts a viewer for each one, and
@@ -60,8 +52,9 @@ class StlRenderer extends Abstract3DRenderer implements RendererInterface
              . '" data-show-grid="' . ($config['showGrid'] ? 'true' : 'false')
              . '" data-lighting-mode="' . $config['lightingMode'] . '"'
              . $this->renderStlUpAxis($view, $config, $media)
-             . $this->renderLightingAttributes($view, $config) . '>'
-             . 'Loading STL model...</div>'
+             . $this->renderLightingAttributes($view, $config)
+             . $this->statusAttributes($view) . '>'
+             . $view->escapeHtml($view->translate('Loading 3D model...')) . '</div>'
              . $this->renderLightingControls($view, $config, $viewerId)
              . '</div>';
     }

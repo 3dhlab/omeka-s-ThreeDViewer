@@ -104,6 +104,13 @@ See the Omeka S user manual for more on [installing modules](https://omeka.org/s
    *Use the module setting* (or blank) keeps the module's value. The light rig is overridden whole: a site uses the
    module's lights, each viewer's default lights, or a complete rig of its own.
 
+### When a model fails to load
+
+Each viewer shows its own loading or error message. Check that the file opens with the visitor's
+permissions and that its contents match its extension. For glTF, check the referenced buffers and
+textures too. A self-contained GLB can avoid missing files. If a viewer reports an unsupported
+extension, export the model without that extension. Some loaders report only a general failure.
+
 ## Local Development with Docker
 
 This repository includes a **Makefile** and a `docker-compose.yml` for quick local development using [erseco/alpine-omeka-s](https://github.com/erseco/alpine-omeka-s).
