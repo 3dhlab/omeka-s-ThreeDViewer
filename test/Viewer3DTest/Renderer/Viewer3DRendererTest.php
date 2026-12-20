@@ -37,6 +37,14 @@ class Viewer3DRendererTest extends TestCase
         $this->assertStringContainsString('View 3D model fullscreen', $html);
         $this->assertStringContainsString('Exit fullscreen 3D model', $html);
         $this->assertStringContainsString('aria-label="3D viewer controls"', $html);
+        $this->assertSame(
+            1,
+            preg_match('/data-exit-label="[^"]*">(<svg[^>]*threedviewer-icon-enter.*?<\/svg>)'
+                . '(<svg[^>]*threedviewer-icon-exit.*?<\/svg>)<\/button>/', $html),
+            'The fullscreen button draws both its icons, the stylesheet showing one'
+        );
+        $this->assertSame(1, preg_match('/<summary[^>]*>\s*<svg[^>]*aria-hidden="true"/', $html), 'Help is an icon');
+        $this->assertStringNotContainsString('⛶', $html);
         $this->assertContains('/modules/ThreeDViewer/js/viewer-controls.js', $this->view->headScript()->files);
         $this->assertContains(
             '/modules/ThreeDViewer/css/model-viewer-controls.css',
@@ -70,6 +78,49 @@ class Viewer3DRendererTest extends TestCase
         $this->assertIsString($html);
         $this->assertStringContainsString('data-stl-url="//example.org/files/original/mesh.stl"', $html);
         $this->assertStringContainsString('STL Viewer', $html, 'STL info panel present');
+        $this->assertStringStartsWith('<div class="threedviewer-stl-container">', $html);
+        $this->assertStringContainsString(
+            '<div class="threedviewer-stl-loading" id="threedviewer-stl-1" data-stl-url=',
+            $html,
+            'The element stl-viewer.js starts a viewer for, with an id of its own'
+        );
+        $this->assertStringNotContainsString('id="loading"', $html);
+    }
+
+    public function testEachStlOnAPageGetsItsOwnViewer(): void
+    {
+        $first = new MediaRepresentation('https://example.org/files/original/a.stl', 'A', 'a.stl', 1);
+        $second = new MediaRepresentation('https://example.org/files/original/b.stl', 'B', 'b.stl', 2);
+
+        $html = $this->renderer->render($this->view, $first, [])
+            . $this->renderer->render($this->view, $second, [])
+            . $this->renderer->render($this->view, $first, []);
+
+        $element = '/<div class="threedviewer-stl-loading" id="([^"]+)" data-stl-url="([^"]+)"/';
+        preg_match_all($element, $html, $viewers);
+        $this->assertSame(['threedviewer-stl-1', 'threedviewer-stl-2', 'threedviewer-stl-1-2'], $viewers[1]);
+        $this->assertSame(
+            [
+                '//example.org/files/original/a.stl',
+                '//example.org/files/original/b.stl',
+                '//example.org/files/original/a.stl',
+            ],
+            $viewers[2]
+        );
+        $styles = implode("\n", $this->view->headStyle()->styles);
+        $this->assertStringContainsString('.threedviewer-stl-loading {', $styles);
+        $this->assertStringNotContainsString('#loading', $styles);
+    }
+
+    public function testStlStylesLeaveOtherMediaAlone(): void
+    {
+        $media = new MediaRepresentation('https://example.org/files/original/mesh.stl', 'STL', 'mesh.stl');
+
+        $this->renderer->render($this->view, $media, []);
+
+        $styles = implode("\n", $this->view->headStyle()->styles);
+        $this->assertStringContainsString('.threedviewer-stl-container {', $styles);
+        $this->assertStringNotContainsString('.media-render', $styles, 'Every media on the page has a .media-render');
     }
 
     public function testRendersWithBabylonWhenConfigured(): void
@@ -118,6 +169,74 @@ class Viewer3DRendererTest extends TestCase
             'viewer' => ['viewer', 'viewer'],
             'unknown value falls back to model' => ['bogus', 'model'],
         ];
+    }
+
+    /**
+     * @dataProvider stlUpAxisCases
+     */
+    public function testStlUpAxisReachesOnlyStlViewers(?string $setting, ?string $expected): void
+    {
+        $viewers = [
+            ['mesh.stl', 'model-viewer', true],
+            ['mesh.stl', 'babylon', true],
+            ['model.glb', 'model-viewer', false],
+            ['model.glb', 'babylon', false],
+            ['model.gltf', 'babylon', false],
+        ];
+        foreach ($viewers as [$file, $library, $isStl]) {
+            $view = new DummyPhpRenderer();
+            $view->setSettings(array_filter([
+                'threedviewer_default_library' => $library,
+                'threedviewer_stl_up_axis' => $setting,
+            ]));
+            $media = new MediaRepresentation('https://example.org/files/original/' . $file, 'Sample', $file);
+
+            $html = $this->renderer->render($view, $media, []);
+
+            if ($expected !== null && $isStl) {
+                $this->assertStringContainsString('data-stl-up-axis="' . $expected . '"', $html, "$file, $library");
+            } else {
+                $this->assertStringNotContainsString('data-stl-up-axis', $html, "$file, $library");
+            }
+        }
+    }
+
+    public function stlUpAxisCases(): array
+    {
+        return [
+            'not set: each viewer keeps its own' => [null, null],
+            'current behaviour' => ['current', null],
+            'unknown keeps current behaviour' => ['x', null],
+            'Y up' => ['y', 'y'],
+            'Z up' => ['z', 'z'],
+        ];
+    }
+
+    public function testStlUpAxisIsEscapedForItsAttribute(): void
+    {
+        $renderer = new class extends \ThreeDViewer\Media\FileRenderer\StlRenderer {
+            public function attribute($view, array $config, $media): string
+            {
+                return $this->renderStlUpAxis($view, $config, $media);
+            }
+        };
+        $stl = new MediaRepresentation('https://example.org/files/original/mesh.stl', 'STL', 'mesh.stl');
+
+        $html = $renderer->attribute(new DummyPhpRenderer(), ['stlUpAxis' => '"><script>'], $stl);
+
+        $this->assertSame(' data-stl-up-axis="&quot;&gt;&lt;script&gt;"', $html);
+    }
+
+    public function testStlViewerAddsTheUpAxisOnlyForStlFiles(): void
+    {
+        $view = new DummyPhpRenderer();
+        $view->setSettings(['threedviewer_stl_up_axis' => 'z']);
+        $renderer = new \ThreeDViewer\Media\FileRenderer\StlRenderer();
+        $glb = new MediaRepresentation('https://example.org/files/original/model.glb', 'GLB', 'model.glb');
+        $stl = new MediaRepresentation('https://example.org/files/original/mesh.STL', 'STL', 'mesh.STL');
+
+        $this->assertStringNotContainsString('data-stl-up-axis', $renderer->render($view, $glb, []));
+        $this->assertStringContainsString('data-stl-up-axis="z"', $renderer->render($view, $stl, []));
     }
 
     public function testModelViewerLightingScriptLoadsOnlyForViewerMode(): void

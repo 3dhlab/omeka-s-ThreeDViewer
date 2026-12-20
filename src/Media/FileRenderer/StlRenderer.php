@@ -17,16 +17,17 @@ class StlRenderer extends Abstract3DRenderer implements RendererInterface
         $view->headScript()->appendFile($view->assetUrl('vendor/three/three.min.js', 'ThreeDViewer'));
         $view->headScript()->appendFile($view->assetUrl('vendor/three/STLLoader.js', 'ThreeDViewer'));
         $view->headScript()->appendFile($view->assetUrl('vendor/three/OrbitControls.js', 'ThreeDViewer'));
+        $this->appendLightingScripts($view, $config);
         $view->headScript()->appendFile($view->assetUrl('js/stl-viewer.js', 'ThreeDViewer'));
 
         $view->headStyle()->appendStyle('
-            .media-render {
+            .threedviewer-stl-container {
                 position: relative;
                 height: ' . (int) $config['height'] . 'px;
                 width: 100%;
                 overflow: hidden;
             }
-            #loading {
+            .threedviewer-stl-loading {
                 position: absolute;
                 top: 50%; left: 50%;
                 transform: translate(-50%, -50%);
@@ -45,14 +46,23 @@ class StlRenderer extends Abstract3DRenderer implements RendererInterface
         $rawUrl = $media->originalUrl();
         $protocolRelativeUrl = preg_replace('/^https?:/', '', $rawUrl);
         $modelUrl = $view->escapeHtmlAttr($protocolRelativeUrl);
+        // The element carrying the viewer's settings: stl-viewer.js starts a viewer for each one, and
+        // the lighting controls find their viewer by its id, unique even for a media shown twice
+        $viewerId = 'threedviewer-stl-' . $media->id() . $this->idSuffix($view, $media);
 
-        return $infoPanel
-             . '<div id="loading" data-stl-url="' . $modelUrl
+        return '<div class="threedviewer-stl-container">'
+             . $infoPanel
+             . '<div class="threedviewer-stl-loading" id="' . $view->escapeHtmlAttr($viewerId) . '"'
+             . ' data-stl-url="' . $modelUrl
              . '" data-foreground-color="' . $view->escapeHtmlAttr($config['foregroundColor'])
              . '" data-background-color="' . $view->escapeHtmlAttr($config['backgroundColor'])
              . '" data-auto-rotate="' . ($config['autoRotate'] ? 'true' : 'false')
              . '" data-show-grid="' . ($config['showGrid'] ? 'true' : 'false')
-             . '" data-lighting-mode="' . $config['lightingMode'] . '">'
-             . 'Loading STL model...</div>';
+             . '" data-lighting-mode="' . $config['lightingMode'] . '"'
+             . $this->renderStlUpAxis($view, $config, $media)
+             . $this->renderLightingAttributes($view, $config) . '>'
+             . 'Loading STL model...</div>'
+             . $this->renderLightingControls($view, $config, $viewerId)
+             . '</div>';
     }
 }
