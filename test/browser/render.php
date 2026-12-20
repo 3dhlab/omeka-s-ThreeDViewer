@@ -19,6 +19,9 @@ $view->setSettings([
 $renderer = new Viewer3DRenderer();
 $cards = '';
 $files = ['triangle.gltf', 'missing.glb', 'missing-buffer.gltf', 'triangle.stl', 'invalid.stl', 'missing.stl'];
+if (($argv[1] ?? '') === 'meshopt') {
+    $files = ['plain.glb', 'compressed.glb', 'fallback.glb', 'compressed.glb'];
+}
 foreach ($files as $id => $name) {
     $media = new MediaRepresentation($name, 'Test model', $name, $id + 1);
     $cards .= '<article><h2>' . $name . '</h2>' . $renderer->render($view, $media) . '</article>';

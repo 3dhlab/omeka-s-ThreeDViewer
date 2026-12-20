@@ -45,7 +45,9 @@ class GlbRendererMutationTest extends TestCase
         $expected = '<div class="threedviewer-model-stage" style="position: relative; width: 100%; height: 500px;">'
             . '<model-viewer src="//example.org/files/original/model.glb" alt="Sample" camera-controls '
             . 'data-lighting-mode="model" auto-rotate ' . self::MODEL_VIEWER_STYLE . '</model-viewer>'
-            . '<div' . ViewerStatus::ATTRIBUTES . '>Loading 3D model...</div>'
+            . '<div' . ViewerStatus::ATTRIBUTES
+            . ' data-meshopt-help="Check file access. If this model requires Meshopt, try an uncompressed GLB."'
+            . '>Loading 3D model...</div>'
             . '<div class="threedviewer-control threedviewer-fullscreen">'
             . '<button type="button" aria-label="View 3D model fullscreen" title="View 3D model fullscreen" '
             . 'data-enter-label="View 3D model fullscreen" data-exit-label="Exit fullscreen 3D model">'

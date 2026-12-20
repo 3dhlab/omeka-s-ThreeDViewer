@@ -2,6 +2,57 @@
 (function () {
     'use strict';
 
+    // The bundled model-viewer's global decoder setting gates *every* model on decoder
+    // startup. Use the shared GLTFLoader's plugin hook to wait only on required meshes.
+    let decoderUnavailable = false;
+
+    function meshoptPlugin(parser) {
+        return {
+            name: 'ThreeDViewerMeshopt',
+            async beforeRoot() {
+                const required = parser.json.extensionsRequired;
+                if (!Array.isArray(required) || !required.includes('EXT_meshopt_compression')
+                    || parser.options.meshoptDecoder?.supported) {
+                    return;
+                }
+                try {
+                    // Module evaluation and its ready promise are shared across viewers.
+                    const { MeshoptDecoder } = await import('../vendor/meshoptimizer/meshopt_decoder.js');
+                    if (!MeshoptDecoder.supported) {
+                        throw new Error('Meshopt requires WebAssembly');
+                    }
+                    await MeshoptDecoder.ready;
+                    parser.options.meshoptDecoder = MeshoptDecoder;
+                } catch (error) {
+                    decoderUnavailable = true;
+                    throw error;
+                }
+            }
+        };
+    }
+
+    // As in model-viewer-lighting.js, keep access to private renderer symbols guarded.
+    function symbolValue(object, name) {
+        for (let current = object; current; current = Object.getPrototypeOf(current)) {
+            const key = Object.getOwnPropertySymbols(current).find(symbol => symbol.description === name);
+            if (key) {
+                return object[key];
+            }
+        }
+    }
+
+    function configureMeshopt(viewer) {
+        try {
+            const cache = symbolValue(viewer, 'renderer')?.loader;
+            const loader = symbolValue(cache, 'loader');
+            // GLTFLoader.register deduplicates callbacks by identity.
+            loader.register(meshoptPlugin);
+        } catch {
+            // A different model-viewer build may lack this hook. Leave its loader intact.
+            decoderUnavailable = true;
+        }
+    }
+
     function failureKey(detail) {
         if (detail?.type === 'webglcontextlost') {
             return 'errorRender';
@@ -27,6 +78,9 @@
         if (!viewer || !status) {
             return;
         }
+        if (window.customElements) {
+            window.customElements.whenDefined('model-viewer').then(() => configureMeshopt(viewer));
+        }
         const loading = status.textContent;
         let source = viewer.getAttribute('src');
         let failure;
@@ -35,7 +89,11 @@
             status.dataset.viewerStatus = 'error';
             const title = document.createElement('strong');
             title.textContent = status.dataset[key];
-            status.replaceChildren(title, ' ' + status.dataset[key + 'Help']);
+            // model-viewer can discard the cause. Keep guidance conditional, and let a
+            // confirmed HTTP error take precedence even if it arrives later.
+            const help = key === 'errorLoad' && decoderUnavailable && status.dataset.meshoptHelp
+                ? status.dataset.meshoptHelp : status.dataset[key + 'Help'];
+            status.replaceChildren(title, ' ' + help);
             status.hidden = false;
         }
         function start() {

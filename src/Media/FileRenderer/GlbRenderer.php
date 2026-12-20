@@ -50,7 +50,10 @@ class GlbRenderer extends Abstract3DRenderer implements RendererInterface
              . $autoRotate
              . 'style="width: 100%; height: 100%; background-color: ' . $background . ';">'
              . '</model-viewer>'
-             . '<div' . $this->statusAttributes($view) . '>'
+             . '<div' . $this->statusAttributes($view)
+             . ' data-meshopt-help="' . $view->escapeHtmlAttr($view->translate(
+                 'Check file access. If this model requires Meshopt, try an uncompressed GLB.'
+             )) . '">'
              . $view->escapeHtml($view->translate('Loading 3D model...')) . '</div>'
              . '<div class="threedviewer-control threedviewer-fullscreen">'
              . '<button type="button" aria-label="' . $enterFullscreen . '" '
