@@ -37,6 +37,11 @@ class MediaRepresentation
         return $this->filename;
     }
 
+    public function mediaType(): ?string
+    {
+        return null;
+    }
+
     public function id(): int
     {
         return $this->id;

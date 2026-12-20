@@ -25,7 +25,7 @@ class GlbRenderer extends Abstract3DRenderer implements RendererInterface
             $view->headScript()->appendFile($view->assetUrl('js/model-viewer-lighting.js', 'ThreeDViewer'));
         }
 
-        $rawUrl = $media->originalUrl();
+        $rawUrl = $media->originalUrl() ?? '';
         $protocolRelativeUrl = preg_replace('/^https?:/', '', $rawUrl);
         $background = $view->escapeHtmlAttr($config['backgroundColor']);
         $autoRotate = $config['autoRotate'] ? 'auto-rotate ' : '';
@@ -50,6 +50,8 @@ class GlbRenderer extends Abstract3DRenderer implements RendererInterface
              . $autoRotate
              . 'style="width: 100%; height: 100%; background-color: ' . $background . ';">'
              . '</model-viewer>'
+             . '<div' . $this->statusAttributes($view) . '>'
+             . $view->escapeHtml($view->translate('Loading 3D model...')) . '</div>'
              . '<div class="threedviewer-control threedviewer-fullscreen">'
              . '<button type="button" aria-label="' . $enterFullscreen . '" '
              . 'title="' . $enterFullscreen . '" data-enter-label="' . $enterFullscreen . '" '

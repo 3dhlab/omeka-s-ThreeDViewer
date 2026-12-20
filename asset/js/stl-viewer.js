@@ -8,6 +8,14 @@
  * the viewer draws in.
  */
 
+function showStlError(element, key) {
+  element.dataset.viewerStatus = 'error';
+  element.style.display = '';
+  const title = document.createElement('strong');
+  title.textContent = element.dataset[key];
+  element.replaceChildren(title, ' ' + element.dataset[key + 'Help']);
+}
+
 /**
  * One STL viewer, with its own scene, camera, renderer and controls. They are kept on the element
  * as threedviewerStl, for tests and debugging.
@@ -113,13 +121,18 @@ function createViewer(loadingElement) {
 
     // Load the STL file using Three.js STLLoader
     const loader = new THREE.STLLoader();
+    const loading = loadingElement.textContent;
     loader.load(
       modelUrl, // URL to the STL file
       // Success callback - called when model is loaded
       function (geometry) {
-        // Hide loading message
-        loadingElement.style.display = 'none';
-        
+        // The ASCII parser can return an empty geometry instead of throwing.
+        const positions = geometry.getAttribute('position');
+        if (!positions || positions.count < 3 || positions.count % 3 !== 0) {
+          showStlError(loadingElement, 'errorDecode');
+          return;
+        }
+
         // Create a material with better appearance
         const material = new THREE.MeshPhongMaterial({ 
           color: fgColor,
@@ -148,7 +161,12 @@ function createViewer(loadingElement) {
         // the scaled centre to the origin
         const size = new THREE.Vector3();
         boundingBox.getSize(size);
-        const scale = 50 / Math.max(size.x, size.y, size.z);
+        const extent = Math.max(size.x, size.y, size.z);
+        if (!Number.isFinite(extent) || extent <= 0) {
+          showStlError(loadingElement, 'errorDecode');
+          return;
+        }
+        const scale = 50 / extent;
         mesh.scale.set(scale, scale, scale);
         mesh.position.copy(center).multiplyScalar(-scale);
         const maxDim = 50;
@@ -174,26 +192,21 @@ function createViewer(loadingElement) {
       
         // Trigger a resize to ensure proper rendering
         onWindowResize();
+        loadingElement.style.display = 'none';
       },
-      // Progress callback - called during loading
+      // Finishing the transfer still leaves parsing and framing to do.
       function (xhr) {
-        if (xhr.lengthComputable) {
-          const percentComplete = Math.round(xhr.loaded / xhr.total * 100);
-          loadingElement.textContent = `Loading STL model: ${percentComplete}%`;
-
-          // Hide loading message when loading reaches 100%
-          if (percentComplete === 100) {
-            loadingElement.style.display = 'none';
+        if (xhr.lengthComputable && xhr.total > 0 && loadingElement.dataset.viewerStatus !== 'error') {
+          const percent = Math.min(100, Math.round(xhr.loaded / xhr.total * 100));
+          const text = loading + ' ' + percent + '%';
+          if (loadingElement.textContent !== text) {
+            loadingElement.textContent = text;
           }
         }
       },
-      // Error callback - called if loading fails
       function (error) {
-        // Shown again: it was hidden once the file had downloaded, before it failed to parse
-        loadingElement.style.display = '';
-        loadingElement.textContent = 'Error loading STL model. Please verify the file exists.';
-        loadingElement.style.backgroundColor = 'rgba(255,0,0,0.7)';
-        console.error('Error loading STL', error);
+        // FileLoader sends an XHR event. STLLoader passes a thrown parse error instead.
+        showStlError(loadingElement, error?.target ? 'errorFetch' : 'errorDecode');
       }
     );
 
@@ -376,7 +389,7 @@ function createViewer(loadingElement) {
   function animate() {
     frame = 0;
     // Off screen, the loop stops; it starts again when the viewer comes back into view
-    if (!onScreen) {
+    if (!onScreen || loadingElement.dataset.viewerStatus === 'error') {
       return;
     }
     frame = requestAnimationFrame(animate);
@@ -388,7 +401,11 @@ function createViewer(loadingElement) {
     }
   
     // Render the scene
-    renderer.render(scene, camera);
+    try {
+      renderer.render(scene, camera);
+    } catch {
+      showStlError(loadingElement, 'errorRender');
+    }
   }
 
   // Get STL URL and configuration from data attributes
@@ -403,8 +420,7 @@ function createViewer(loadingElement) {
   
   // Verify we have a valid URL
   if (!stlUrl) {
-    console.error('STL model URL not found');
-    loadingElement.textContent = 'Error: Could not load the model';
+    showStlError(loadingElement, 'errorFetch');
     return;
   }
 
@@ -449,10 +465,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // One viewer that fails to start (with no WebGL, say) shows why, and leaves the others to start
     try {
       createViewer(element);
-    } catch (error) {
-      element.textContent = 'Error: Could not show the model';
-      element.style.backgroundColor = 'rgba(255,0,0,0.7)';
-      console.error('Error starting the STL viewer', error);
+    } catch {
+      showStlError(element, 'errorRender');
     }
   });
 });

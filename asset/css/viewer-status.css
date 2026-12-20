@@ -1,0 +1,60 @@
+/* Match the viewer's help and lighting panels, including in fullscreen. */
+[data-viewer-status] {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 10px 16px;
+    border-radius: 9px;
+    background: #fff;
+    color: #1d2329;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 4px 16px rgba(0, 0, 0, 0.22);
+    font: 500 max(15px, 0.9375rem)/1.5 system-ui, sans-serif;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+[data-viewer-status="error"] {
+    width: max(336px, 21rem);
+    max-height: max(4.5em, calc(100% - 120px));
+    overflow-y: auto;
+    padding: 16px 18px;
+    color: #394550;
+    font-weight: 400;
+    text-align: start;
+    text-wrap: pretty;
+    pointer-events: auto;
+    user-select: text;
+}
+
+[data-viewer-status="error"] > strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #1d2329;
+    font-size: 1.1em;
+    font-weight: 650;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
+/* Reserve space for the bottom controls when the configured viewer is short. */
+:is(.threedviewer-model-stage, .threedviewer-stl-container, .threedviewer-babylon-container):has(
+    > [data-viewer-status="error"]:not([hidden], .hidden)
+) {
+    min-height: max(304px, 19rem);
+}
+
+/* Rotation instructions only apply when there is a model to interact with. */
+.model-info:has(~ [data-viewer-status="error"]:not([hidden], .hidden)) {
+    display: none;
+}
+
+[data-viewer-status][hidden],
+[data-viewer-status].hidden {
+    display: none;
+}

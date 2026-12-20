@@ -37,8 +37,12 @@ class BabylonRendererMutationTest extends TestCase
             'div class="threedviewer-babylon-container"',
             '  div class="model-info" | Babylon.js Viewer - Use mouse to rotate, zoom and pan',
             '  div class="grid-overlay"',
-            '  div class="babylon-loading" id="babylon-loading-42" | Loading 3D model...',
-        ], array_slice($this->outline($top[0]), 0, 4));
+        ], array_slice($this->outline($top[0]), 0, 3));
+        $this->assertStringContainsString(
+            '<div id="babylon-loading-42" class="babylon-loading"' . ViewerStatus::ATTRIBUTES
+            . '>Loading 3D model...</div><canvas',
+            $html
+        );
 
         $canvas = $this->one($xpath, '/html/body/div/canvas');
         $this->assertSame('babylon-canvas-42', $canvas->getAttribute('id'));
@@ -88,9 +92,9 @@ class BabylonRendererMutationTest extends TestCase
                 . '\s*background-color: #112233;\s*overflow: hidden;\s*\}/',
             $styles
         );
-        foreach (['.threedviewer-babylon-canvas', '.babylon-loading', '.hidden'] as $rule) {
-            $this->assertMatchesRegularExpression('/' . preg_quote($rule, '/') . ' \{[^}]+\}/', $styles, $rule);
-        }
+        $this->assertMatchesRegularExpression('/\.threedviewer-babylon-canvas \{[^}]+\}/', $styles);
+        $this->assertContains('/modules/ThreeDViewer/css/viewer-status.css', $view->headLink()->files);
+        $this->assertStringNotContainsString('.hidden {', $styles);
     }
 
     /**
