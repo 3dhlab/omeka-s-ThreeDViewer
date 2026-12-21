@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 use Omeka\Api\Representation\MediaRepresentation;
 use ThreeDViewer\Media\FileRenderer\Viewer3DRenderer;
-use Viewer3DTest\Doubles\DummyPhpRenderer;
+use Viewer3DTest\Doubles\QuickLookMedia;
+use Viewer3DTest\Doubles\QuickLookView;
 
 if (PHP_SAPI !== 'cli') {
     exit;
 }
 require dirname(__DIR__) . '/bootstrap.php';
 
-$view = new DummyPhpRenderer();
+$view = new QuickLookView();
 $view->setSettings([
     'threedviewer_default_library' => ($argv[1] ?? '') === 'babylon' ? 'babylon' : 'model-viewer',
     'threedviewer_babylon_environment' => 'none',
@@ -22,8 +23,19 @@ $files = ['triangle.gltf', 'missing.glb', 'missing-buffer.gltf', 'triangle.stl',
 if (($argv[1] ?? '') === 'meshopt') {
     $files = ['plain.glb', 'compressed.glb', 'fallback.glb', 'compressed.glb'];
 }
+if (($argv[1] ?? '') === 'quick-look') {
+    $files = ['plain.glb', 'compressed.glb', 'fallback.glb'];
+    $view->target = new QuickLookMedia('/test/browser/triangle.usdz', 'Triangle', 'triangle.usdz', 42);
+    $view->target->mime = 'application/zip';
+    $view->target->parent = new QuickLookMedia('', '', '', 4);
+}
 foreach ($files as $id => $name) {
     $media = new MediaRepresentation($name, 'Test model', $name, $id + 1);
+    if ($view->target) {
+        $media = new QuickLookMedia($name, 'Test model', $name, $id + 1);
+        $media->parent = $view->target->parent;
+        $media->formats = [['usdz:42'], ['usdz:404'], []][$id];
+    }
     $cards .= '<article><h2>' . $name . '</h2>' . $renderer->render($view, $media) . '</article>';
 }
 

@@ -247,9 +247,9 @@ function model(src = '/sample.glb', loaded = false) {
     return { stage, viewer, status };
 }
 
-function installModels(models, library = true, decoder) {
+function installModels(models, library = true, decoder, browser = {}) {
     const document = makeDocument(models.map(m => m.stage));
-    document.createElement = createElement;
+    document.createElement = browser.createElement || createElement;
     const timers = [];
     for (const { stage } of models) {
         stage.querySelector('model-viewer').matches = selector => selector === ':defined' && library;
@@ -274,7 +274,8 @@ function installModels(models, library = true, decoder) {
     // The Node VM has no browser module resolver. Substitute only the local import.
     const script = decoder
         ? source.replace("import('../vendor/meshoptimizer/meshopt_decoder.js')", 'decoder()') : source;
-    runInNewContext(script, { document, window, MutationObserver, decoder });
+    Object.assign(window, browser.window);
+    runInNewContext(script, { document, window, MutationObserver, decoder, URL, AbortController, fetch: browser.fetch });
     return () => timers.splice(0).forEach(f => f());
 }
 
@@ -404,5 +405,93 @@ test('decoder startup failure leaves fallback files working and offers a safe ne
         assert.equal(good.status.hidden, true);
         bad.viewer.fire('error', { detail: { sourceError: new Error('Failed to fetch PRIVATE') } });
         assert.equal(bad.status.textContent, 'Unavailable Help for Unavailable');
+    }
+});
+
+function quickLook({ path = '/pair.usdz', supports = true, secure = true, response } = {}) {
+    const entry = model('/a.glb');
+    const { viewer } = entry;
+    viewer.dataset = { quickLook: path, quickLookSource: viewer.src };
+    const attributes = new Map();
+    viewer.setAttribute = (key, value) => attributes.set(key, value);
+    viewer.removeAttribute = key => attributes.delete(key);
+    const requests = [];
+    installModels([entry], true, null, {
+        window: { isSecureContext: secure, location: new URL('https://example.org/') },
+        createElement: tag => tag === 'a' ? { relList: { supports: type => supports && type === 'ar' } }
+            : createElement(tag),
+        fetch: async (url, options) => {
+            requests.push([url.href, options]);
+            return response;
+        }
+    });
+    return { ...entry, requests, attributes };
+}
+
+function usdz(status = 200, type = 'model/vnd.usdz+zip', length = '1263') {
+    return { status, headers: new Map([['content-type', type], ['content-length', length]]) };
+}
+
+test('Quick Look waits for the matching GLB and a public USDZ before setting ios-src and ar', async () => {
+    const { viewer, attributes, requests, status } = quickLook({ response: usdz() });
+    assert.equal(requests.length, 0);
+    viewer.fire('load');
+    viewer.fire('load');
+    assert.equal(attributes.size, 0);
+    assert.equal(status.hidden, true);
+    await settle();
+    assert.equal(requests.length, 1);
+    const [[url, options]] = requests;
+    assert.equal(url, 'https://example.org/pair.usdz');
+    assert.equal(options.method, 'HEAD');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.mode, 'same-origin');
+    assert.equal(options.redirect, 'error');
+    assert.deepEqual([...attributes], [['ios-src', url], ['ar', '']]);
+    viewer.src = '/b.glb';
+    viewer.change();
+    viewer.fire('load');
+    assert.equal(attributes.size, 0);
+    assert.equal(requests.length, 1);
+});
+
+test('unsupported contexts and foreign targets never request a USDZ', async () => {
+    for (const config of [{ supports: false }, { secure: false }, { path: 'https://other.example/pair.usdz' },
+        { path: 'https://name@example.org/pair.usdz' }, { path: 'http://example.org/pair.usdz' }]) {
+        const { viewer, requests, attributes } = quickLook(config);
+        viewer.fire('load');
+        await settle();
+        assert.equal(requests.length, 0);
+        assert.equal(attributes.size, 0);
+    }
+});
+
+test('missing, protected, empty or incorrect responses leave the working preview alone', async () => {
+    for (const response of [usdz(403), usdz(404), usdz(302), usdz(200, 'text/html'),
+        usdz(200, 'application/zip'), usdz(200, 'model/vnd.usdz+zip', '0'), usdz(200, null)]) {
+        const { viewer, attributes, status } = quickLook({ response });
+        viewer.fire('load');
+        await settle();
+        assert.equal(attributes.size, 0);
+        assert.equal(status.hidden, true);
+    }
+});
+
+test('a late response cannot attach AR to a replacement model or a failed preview', async () => {
+    for (const change of [true, false]) {
+        let resolve;
+        const response = new Promise(done => { resolve = done; });
+        const { viewer, requests, attributes } = quickLook({ response });
+        viewer.fire('load');
+        if (change) {
+            viewer.src = '/b.glb';
+            viewer.change();
+        } else {
+            viewer.fire('error');
+        }
+        resolve(usdz());
+        await settle();
+        assert.equal(requests[0][1].signal.aborted, true);
+        assert.equal(attributes.size, 0);
     }
 });

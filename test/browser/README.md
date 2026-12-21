@@ -43,3 +43,23 @@ and (0,1,0). The required and optional variants use Meshopt's ATTRIBUTES mode an
    an uncompressed GLB. The plain triangle and the optional fallback should still rotate.
 3. Restore the request and reload. Check that the compressed triangles display again.
    Repeat after a model-viewer upgrade. Its shared loader is accessed through private symbols.
+
+## Apple Quick Look
+
+Generate a fourth page with `php test/browser/render.php quick-look > test/browser/quick-look.html`.
+The included USDZ is a synthetic double-sided triangle with the same vertices as the GLB.
+On macOS, run `usdchecker --arkit --strict test/browser/triangle.usdz`.
+
+For device testing, serve the generated page, its synthetic models and the module assets from
+the same trusted HTTPS origin under their existing paths. Serve the USDZ as
+`model/vnd.usdz+zip`. Keep source, test scripts and configuration off the web server.
+
+1. On desktop, all three GLBs should work with no AR button or USDZ request.
+2. On an AR-capable iPhone and iPad in Safari, only the first viewer should show the AR
+   button. The second has a missing target and the third has no pairing. Check that Help and
+   fullscreen remain accessible. Tap AR, inspect the triangle in Quick Look and return.
+3. Repeat with the USDZ returning 403, 404, a login redirect or HTML. The GLB should still
+   work, with no AR button. Restore the file and refresh to recover.
+4. In a disposable Omeka instance, test the [pairing instructions](../../docs/apple-quick-look.md)
+   signed in and signed out. A private target must produce no companion URL in the viewer
+   even for a signed-in editor. Check a private GLB, private item and private marker as well.
