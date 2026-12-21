@@ -247,7 +247,7 @@ function model(src = '/sample.glb', loaded = false) {
     return { stage, viewer, status };
 }
 
-function installModels(models, library = true) {
+function installModels(models, library = true, decoder) {
     const document = makeDocument(models.map(m => m.stage));
     document.createElement = createElement;
     const timers = [];
@@ -268,7 +268,13 @@ function installModels(models, library = true) {
         constructor(callback) { this.callback = callback; }
         observe(viewer) { viewer.change = this.callback; }
     }
-    runInNewContext(source, { document, window, MutationObserver });
+    if (decoder) {
+        window.customElements = { whenDefined: () => Promise.resolve() };
+    }
+    // The Node VM has no browser module resolver. Substitute only the local import.
+    const script = decoder
+        ? source.replace("import('../vendor/meshoptimizer/meshopt_decoder.js')", 'decoder()') : source;
+    runInNewContext(script, { document, window, MutationObserver, decoder });
     return () => timers.splice(0).forEach(f => f());
 }
 
@@ -332,4 +338,71 @@ test('an unavailable model-viewer library leaves a visible error', () => {
     const missing = model();
     installModels([missing], false);
     assert.equal(missing.status.firstElementChild.textContent, 'Cannot display');
+});
+
+function fixture(name) {
+    const data = readFileSync(join(__dirname, 'browser', name + '.glb'));
+    const end = 20 + data.readUInt32LE(12);
+    return { json: JSON.parse(data.subarray(20, end)), bin: data.subarray(end + 8), options: {} };
+}
+
+async function meshoptPage(decoder) {
+    const models = [model('/compressed.glb'), model('/plain.glb')];
+    const plugins = new Set();
+    const cache = { [Symbol('loader')]: { register: plugin => plugins.add(plugin) } };
+    const renderer = Symbol('renderer');
+    for (const { viewer } of models) {
+        viewer[renderer] = { loader: cache };
+    }
+    installModels(models, true, decoder);
+    await settle();
+    assert.equal(plugins.size, 1);
+    return { plugin: [...plugins][0], models };
+}
+
+test('only required Meshopt files need the decoder, and their vertices match the plain GLB', async () => {
+    const moduleBytes = readFileSync(join(__dirname, '../asset/vendor/meshoptimizer/meshopt_decoder.js'));
+    let calls = 0;
+    const { plugin } = await meshoptPage(() => {
+        calls++;
+        return import('data:text/javascript;base64,' + moduleBytes.toString('base64'));
+    });
+    const plain = fixture('plain');
+    const fallback = fixture('fallback');
+    const configured = fixture('compressed');
+    configured.options.meshoptDecoder = { supported: true };
+    await Promise.all([plain, fallback, configured].map(parser => plugin(parser).beforeRoot()));
+    assert.equal(calls, 0);
+    assert.deepEqual(fallback.bin.subarray(0, plain.bin.length), plain.bin);
+
+    const compressed = fixture('compressed');
+    await plugin(compressed).beforeRoot();
+    assert.equal(calls, 1);
+    const ext = compressed.json.bufferViews[0].extensions.EXT_meshopt_compression;
+    const data = compressed.bin.subarray(ext.byteOffset, ext.byteOffset + ext.byteLength);
+    const decoded = await compressed.options.meshoptDecoder.decodeGltfBufferAsync(
+        ext.count, ext.byteStride, data, ext.mode, ext.filter
+    );
+    assert.deepEqual(Buffer.from(decoded), plain.bin);
+    assert.equal(plain.options.meshoptDecoder, undefined);
+});
+
+test('decoder startup failure leaves fallback files working and offers a safe next step', async () => {
+    for (const decoder of [
+        async () => { throw new Error('PRIVATE'); },
+        async () => ({ MeshoptDecoder: { supported: false } }),
+        async () => ({ MeshoptDecoder: { supported: true, ready: Promise.reject(new Error('PRIVATE')) } })
+    ]) {
+        const { plugin, models: [bad, good] } = await meshoptPage(decoder);
+        await assert.rejects(plugin(fixture('compressed')).beforeRoot());
+        await plugin(fixture('fallback')).beforeRoot();
+        good.viewer.fire('load');
+        bad.status.dataset.meshoptHelp = 'Try an uncompressed GLB.';
+        bad.status.replaceChildren = (title, help) => { bad.status.textContent = title.textContent + help; };
+        bad.viewer.fire('error');
+        assert.equal(bad.status.textContent, 'Unknown Try an uncompressed GLB.');
+        assert.equal(good.status.hidden, true);
+        bad.viewer.fire('error', { detail: { sourceError: new Error('Failed to fetch PRIVATE') } });
+        assert.equal(bad.status.textContent, 'Unavailable Help for Unavailable');
+    }
 });

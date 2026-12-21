@@ -111,6 +111,10 @@ permissions and that its contents match its extension. For glTF, check the refer
 textures too. A self-contained GLB can avoid missing files. If a viewer reports an unsupported
 extension, export the model without that extension. Some loaders report only a general failure.
 
+The default model-viewer loads a local decoder when a GLB or glTF requires
+`EXT_meshopt_compression`. Models with an uncompressed fallback use it directly. If the browser
+or site policy blocks WebAssembly, provide an uncompressed GLB for viewing.
+
 ## Local Development with Docker
 
 This repository includes a **Makefile** and a `docker-compose.yml` for quick local development using [erseco/alpine-omeka-s](https://github.com/erseco/alpine-omeka-s).

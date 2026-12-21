@@ -2,11 +2,12 @@
 
 Use a disposable checkout with PHP 8.3 or later. These synthetic fixtures use the module's PHP
 renderers and test doubles. They require no Omeka installation, database or collection files.
-From the repository root, create the two pages and serve the test copy on loopback only.
+From the repository root, create the three pages and serve the test copy on loopback only.
 
 ~~~sh
 php test/browser/render.php > test/browser/default.html
 php test/browser/render.php babylon > test/browser/babylon.html
+php test/browser/render.php meshopt > test/browser/meshopt.html
 php -S 127.0.0.1:8039
 ~~~
 
@@ -29,3 +30,16 @@ Throttle the connection to inspect the loading state. Stop the server after test
 
 The exact wording depends on the cause exposed by the loader. Browser developer tools may still
 log failed requests. The filenames above the models are fixture labels outside the viewers.
+
+## Meshopt
+
+Open [Meshopt](http://127.0.0.1:8039/test/browser/meshopt.html) in the same browsers.
+The three synthetic GLBs contain the same triangle with vertices at (-1,-1,0), (1,-1,0)
+and (0,1,0). The required and optional variants use Meshopt's ATTRIBUTES mode and no filter.
+
+1. Check that all four triangles appear, including two independent views of the required
+   compressed file. In the network panel, verify one local request for `meshopt_decoder.js`.
+2. Block that request and reload with caching disabled. Both compressed views should suggest
+   an uncompressed GLB. The plain triangle and the optional fallback should still rotate.
+3. Restore the request and reload. Check that the compressed triangles display again.
+   Repeat after a model-viewer upgrade. Its shared loader is accessed through private symbols.

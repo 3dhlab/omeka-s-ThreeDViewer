@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: src/Media/FileRenderer/BabylonRenderer.php:57
-#: src/Media/FileRenderer/GlbRenderer.php:54
+#: src/Media/FileRenderer/GlbRenderer.php:57
 #: src/Media/FileRenderer/StlRenderer.php:57
 msgid "Loading 3D model..."
 msgstr ""
@@ -516,4 +516,8 @@ msgstr ""
 
 #: src/Media/FileRenderer/Viewer3DRenderer.php:44
 msgid "Unsupported model file extension. Use GLB, glTF or STL."
+msgstr ""
+
+#: src/Media/FileRenderer/GlbRenderer.php:55
+msgid "Check file access. If this model requires Meshopt, try an uncompressed GLB."
 msgstr ""
