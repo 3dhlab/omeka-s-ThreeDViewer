@@ -46,20 +46,40 @@ and (0,1,0). The required and optional variants use Meshopt's ATTRIBUTES mode an
 
 ## Apple Quick Look
 
-Generate a fourth page with `php test/browser/render.php quick-look > test/browser/quick-look.html`.
-The included USDZ is a synthetic double-sided triangle with the same vertices as the GLB.
-On macOS, run `usdchecker --arkit --strict test/browser/triangle.usdz`.
+Generate the page in the disposable checkout with
+`php test/browser/render.php quick-look > test/browser/quick-look.html`.
+The synthetic arch in `arch.glb` and `arch.usdz` is 20 cm wide, 17.86 cm high and
+8 cm deep. Its five materials and asymmetric gold marker make orientation easy to check.
+On macOS run `usdchecker --arkit --strict test/browser/arch.usdz`.
 
-For device testing, serve the generated page, its synthetic models and the module assets from
-the same trusted HTTPS origin under their existing paths. Serve the USDZ as
-`model/vnd.usdz+zip`. Keep source, test scripts and configuration off the web server.
+### Prepare the device test
 
-1. On desktop, all three GLBs should work with no AR button or USDZ request.
-2. On an AR-capable iPhone and iPad in Safari, only the first viewer should show the AR
-   button. The second has a missing target and the third has no pairing. Check that Help and
-   fullscreen remain accessible. Tap AR, inspect the triangle in Quick Look and return.
-3. Repeat with the USDZ returning 403, 404, a login redirect or HTML. The GLB should still
-   work, with no AR button. Restore the file and refresh to recover.
-4. In a disposable Omeka instance, test the [pairing instructions](../../docs/apple-quick-look.md)
-   signed in and signed out. A private target must produce no companion URL in the viewer
-   even for a signed-in editor. Check a private GLB, private item and private marker as well.
+Serve only the following files from a trusted HTTPS test origin, preserving paths from
+the origin root. The PHP development server above is sufficient for desktop preview only.
+
+- `test/browser/quick-look.html`, `arch.glb`, `arch.usdz`, `compressed.glb` and `fallback.glb` in that directory
+- `asset/css/model-viewer-controls.css`, `asset/css/viewer-status.css` and `asset/js/viewer-controls.js`
+- `asset/vendor/model-viewer/model-viewer.min.js` and `asset/vendor/meshoptimizer/meshopt_decoder.js`
+
+Serve the USDZ as `model/vnd.usdz+zip` and allow anonymous HEAD and GET requests.
+Keep PHP, configuration and collection files off the static test server.
+
+### Record the result
+
+1. Open `/test/browser/quick-look.html`. On desktop all three previews should work
+   without a USDZ request or AR button.
+2. In Safari on an AR-capable iPhone or iPad, only the arch should show a cube in the
+   upper right. Check Help and fullscreen where available. The triangles exercise a
+   missing companion and an unpaired model.
+3. Tap the cube. Place the arch on a table next to a ruler before pinching to resize.
+   Check the width, upright orange keystone and gold mark on the left when facing the
+   front. Return to Safari, rotate the GLB and reopen Quick Look.
+4. Block the USDZ or respond with 403, 404, a login redirect or HTML. Confirm that the
+   preview remains usable with AR off. Restore the original and reload.
+5. Separately, in a disposable Omeka site, follow the
+   [pairing guide](../../docs/apple-quick-look.md) signed in and signed out. Check a
+   private USDZ, private GLB, private item, hidden marker and removed marker. No affected
+   viewer should contain a companion URL. A visitor may be denied the record entirely.
+
+Record device, OS, browser, login state, launch, scale, orientation and return to the viewer.
+A direct USDZ preview checks the file only. It cannot confirm the Safari button or Omeka access.

@@ -87,6 +87,11 @@ class QuickLookTest extends TestCase
         $this->target();
         $this->view->target->original = false;
         $this->assertPreviewOnly();
+        $wrong = new QuickLookMedia('/b.usdz', 'Companion', 'b.usdz', 99);
+        $wrong->parent = $this->glb->parent;
+        $wrong->mime = 'model/vnd.usdz+zip';
+        $this->view->target = $wrong;
+        $this->assertPreviewOnly();
         $this->view->target = new \stdClass();
         $this->assertPreviewOnly();
         $this->view->target = null;

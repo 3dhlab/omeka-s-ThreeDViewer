@@ -447,6 +447,7 @@ test('Quick Look waits for the matching GLB and a public USDZ before setting ios
     assert.equal(options.credentials, 'omit');
     assert.equal(options.mode, 'same-origin');
     assert.equal(options.redirect, 'error');
+    assert.equal(options.cache, 'no-store');
     assert.deepEqual([...attributes], [['ios-src', url], ['ar', '']]);
     viewer.src = '/b.glb';
     viewer.change();

@@ -83,8 +83,9 @@
             if (url.origin !== window.location.origin || url.protocol !== 'https:' || url.username || url.password) {
                 return;
             }
+            // Recheck the public response even if a signed-in browser cached the original.
             const response = await fetch(url, {
-                method: 'HEAD', mode: 'same-origin', credentials: 'omit', redirect: 'error', signal
+                method: 'HEAD', mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store', signal
             });
             const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
             if (signal.aborted || response.status !== 200 || type !== 'model/vnd.usdz+zip'

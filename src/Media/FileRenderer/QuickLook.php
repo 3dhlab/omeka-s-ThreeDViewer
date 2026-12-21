@@ -44,7 +44,8 @@ final class QuickLook
             // The API applies the current visitor's access rules. A logged-in editor's
             // ability to read a private original does not make its file URL safe to share.
             $target = $view->plugin('api')->read('media', $id)->getContent();
-            if (!$target instanceof MediaRepresentation || !$target->isPublic() || !$target->userIsAllowed('read')
+            if (!$target instanceof MediaRepresentation || (int) $target->id() !== $id
+                || !$target->isPublic() || !$target->userIsAllowed('read')
                 || $target->item()?->id() !== $item->id() || !$target->hasOriginal()
                 || strtolower(pathinfo((string) $target->filename(), PATHINFO_EXTENSION)) !== 'usdz'
                 || !in_array($target->mediaType(), self::USDZ_TYPES, true)
