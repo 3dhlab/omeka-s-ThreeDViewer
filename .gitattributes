@@ -13,6 +13,7 @@ blueprint.json           export-ignore
 /language/*.po           export-ignore
 /language/*.pot          export-ignore
 /test/                   export-ignore
+/scripts/package.py      export-ignore
 /vendor/                 export-ignore
 composer.lock            export-ignore
 docker-compose.yml       export-ignore

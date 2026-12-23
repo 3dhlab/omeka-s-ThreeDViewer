@@ -2,6 +2,7 @@
 .DS_Store
 /vendor/
 *.zip
+/ThreeDViewer-*.zip.sha256
 # PHPUnit cache files
 test/.phpunit.result.cache
 themes/

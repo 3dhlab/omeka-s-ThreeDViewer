@@ -27,8 +27,8 @@ constraints merely to run checks. Run focused tests while iterating and the full
 submitting. Report actual commands/results and missing prerequisites; do not claim unrun browser tests.
 For guidance-only edits, validate skill frontmatter, links, symlinks, workflow syntax and package exclusions.
 
-`make package VERSION=X.Y.Z` rewrites version metadata. Use an isolated checkout and inspect the ZIP
-before a release. Keep agent tooling out of both release and source archives.
+`make package VERSION=X.Y.Z` builds committed HEAD and stamps the ZIP only. Verify the SHA-256 file
+and inspect the ZIP before a release. Keep agent tooling out of both release and source archives.
 
 ## Agent skills and automation
 

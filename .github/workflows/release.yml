@@ -1,28 +1,46 @@
 ---
-name: Release
+name: Build release candidate
 
 on:
-  release:
-    types: [published]
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build_and_upload:
+  package:
     runs-on: ubuntu-latest
+    env:
+      VERSION: 1.1.1-beta.1
     steps:
-      # Checkout the code
       - uses: actions/checkout@v7
-
-      - name: Set environment variables
-        run: |
-          echo "RELEASE_TAG=${GITHUB_REF##*/}" >> $GITHUB_ENV
-
-      - name: Create package using the Makefile
-        run: make package VERSION=${RELEASE_TAG}
-
-      - name: Upload ZIP to the release
-        uses: softprops/action-gh-release@v3
         with:
-          files: ThreeDViewer-${{ env.RELEASE_TAG }}.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
+      - name: Verify a repeatable install archive
+        run: |
+          set -euo pipefail
+          make package
+          cp "ThreeDViewer-$VERSION.zip" "$RUNNER_TEMP/first.zip"
+          make package
+          cmp "$RUNNER_TEMP/first.zip" "ThreeDViewer-$VERSION.zip"
+          sha256sum -c "ThreeDViewer-$VERSION.zip.sha256"
+          git diff --exit-code
+          if VERSION=invalid python3 scripts/package.py; then
+            echo "An invalid version was accepted"
+            exit 1
+          fi
+
+      - name: Save the main build for manual review
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ThreeDViewer-${{ github.sha }}
+          path: |
+            ThreeDViewer-${{ env.VERSION }}.zip
+            ThreeDViewer-${{ env.VERSION }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

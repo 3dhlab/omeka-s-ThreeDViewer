@@ -1,12 +1,5 @@
 # Makefile to facilitate the use of Docker and testing
 
-# Define SED_INPLACE based on the operating system
-ifeq ($(shell uname), Darwin)
-  SED_INPLACE = sed -i ''
-else
-  SED_INPLACE = sed -i
-endif
-
 # Detect the operating system
 ifeq ($(OS),Windows_NT)
     # We are on Windows
@@ -72,21 +65,11 @@ shell: check-docker
 clean: check-docker
 	docker compose down -v --remove-orphans
 
-# Generate the ThreeDViewer-X.X.X.zip package
+# Build only committed files. Keep the version out of the shell command.
+.PHONY: package
+package: export VERSION := $(value VERSION)
 package:
-	@if [ -z "$(VERSION)" ]; then \
-		echo "Error: VERSION not specified. Use 'make package VERSION=1.2.3'"; \
-		exit 1; \
-	fi
-	@echo "Updating version to $(VERSION) in module.ini..."
-	$(SED_INPLACE) 's/^\([[:space:]]*version[[:space:]]*=[[:space:]]*\).*$$/\1"$(VERSION)"/' config/module.ini
-	@echo "Creating ZIP archive: ThreeDViewer-$(VERSION).zip..."
-	composer archive --format=zip --file="ThreeDViewer-$(VERSION)-raw"
-	@echo "Repacking into proper structure..."
-	mkdir -p tmpzip/ThreeDViewer && unzip -q ThreeDViewer-$(VERSION)-raw.zip -d tmpzip/ThreeDViewer && \
-	cd tmpzip && zip -qr ../ThreeDViewer-$(VERSION).zip ThreeDViewer && cd .. && rm -rf tmpzip ThreeDViewer-$(VERSION)-raw.zip
-	@echo "Restoring version to 0.0.0 in module.ini..."
-	$(SED_INPLACE) 's/^\([[:space:]]*version[[:space:]]*=[[:space:]]*\).*$$/\1"0.0.0"/' config/module.ini
+	python3 scripts/package.py
 
 # Generate .pot template from translate() and // @translate
 generate-pot:
