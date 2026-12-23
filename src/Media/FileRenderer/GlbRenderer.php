@@ -40,6 +40,10 @@ class GlbRenderer extends Abstract3DRenderer implements RendererInterface
         $viewerId = 'threedviewer-model-' . $media->id() . $this->idSuffix($view, $media);
         $idAttribute = $config['lightingControls'] ? 'id="' . $viewerId . '" ' : '';
 
+        $companion = $rawUrl ? QuickLook::companion($view, $media) : null;
+        $quickLook = $companion === null ? '' : 'ar-modes="quick-look" data-quick-look="'
+            . $view->escapeHtmlAttr($companion) . '" data-quick-look-source="' . $modelViewerSrc . '" ';
+
         return '<div class="threedviewer-model-stage" style="position: relative; width: 100%; height: '
              . (int) $config['height'] . 'px;">'
              . $gridOverlay
@@ -47,7 +51,7 @@ class GlbRenderer extends Abstract3DRenderer implements RendererInterface
              . 'alt="' . $altText . '" camera-controls '
              . 'data-lighting-mode="' . $config['lightingMode'] . '" '
              . $this->renderModelViewerLighting($view, $config)
-             . $autoRotate
+             . $quickLook . $autoRotate
              . 'style="width: 100%; height: 100%; background-color: ' . $background . ';">'
              . '</model-viewer>'
              . '<div' . $this->statusAttributes($view)

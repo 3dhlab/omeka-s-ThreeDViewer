@@ -72,6 +72,33 @@
         return 'errorLoad';
     }
 
+    // Keep the GLB usable while checking an optional companion. Do not enable AR
+    // without ios-src: model-viewer would otherwise generate its own USDZ.
+    async function enableQuickLook(viewer, signal) {
+        if (!window.isSecureContext || !document.createElement('a').relList?.supports?.('ar')) {
+            return;
+        }
+        try {
+            const url = new URL(viewer.dataset.quickLook, window.location.href);
+            if (url.origin !== window.location.origin || url.protocol !== 'https:' || url.username || url.password) {
+                return;
+            }
+            // Recheck the public response even if a signed-in browser cached the original.
+            const response = await fetch(url, {
+                method: 'HEAD', mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store', signal
+            });
+            const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+            if (signal.aborted || response.status !== 200 || type !== 'model/vnd.usdz+zip'
+                || response.headers.get('content-length') === '0') {
+                return;
+            }
+            viewer.setAttribute('ios-src', url.href);
+            viewer.setAttribute('ar', '');
+        } catch {
+            // Offline, denied, missing or redirected. The preview needs no AR service.
+        }
+    }
+
     function watchModel(stage) {
         const viewer = stage.querySelector('model-viewer');
         const status = stage.querySelector('[data-viewer-status]');
@@ -84,7 +111,24 @@
         const loading = status.textContent;
         let source = viewer.getAttribute('src');
         let failure;
+        let quickLook;
+        function disableQuickLook() {
+            if (quickLook) {
+                quickLook.abort();
+                quickLook = null;
+                viewer.removeAttribute('ar');
+                viewer.removeAttribute('ios-src');
+            }
+        }
+        function loaded() {
+            status.hidden = true;
+            if (viewer.dataset?.quickLook && source && source === viewer.dataset.quickLookSource && !quickLook) {
+                quickLook = new AbortController();
+                enableQuickLook(viewer, quickLook.signal);
+            }
+        }
         function fail(key) {
+            disableQuickLook();
             failure = key;
             status.dataset.viewerStatus = 'error';
             const title = document.createElement('strong');
@@ -98,6 +142,7 @@
         }
         function start() {
             // Themes can defer assigning src while a poster is displayed.
+            disableQuickLook();
             failure = null;
             status.hidden = source === null;
             status.dataset.viewerStatus = 'loading';
@@ -106,9 +151,7 @@
                 fail('errorFetch');
             }
         }
-        viewer.addEventListener('load', function () {
-            status.hidden = true;
-        });
+        viewer.addEventListener('load', loaded);
         viewer.addEventListener('error', function (event) {
             const key = failureKey(event.detail);
             fail(key);
@@ -154,7 +197,7 @@
             }
         }).observe(viewer, { attributes: true, attributeFilter: ['src'] });
         if (viewer.loaded) {
-            status.hidden = true;
+            loaded();
         } else {
             start();
         }
