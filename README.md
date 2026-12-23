@@ -38,7 +38,9 @@ Omeka S checks the module’s Omeka version constraint but does not check the PH
 
 ## Installation
 
-1. Download the `ThreeDViewer-<version>.zip` asset from the [upstream releases](https://github.com/ateeducacion/omeka-s-ThreeDViewer/releases).
+For the Lab fork, see the [changelog](docs/changelog.md) and [install, upgrade and rollback guide](docs/lab-release.md). The Playground link above runs upstream.
+
+1. Download the `ThreeDViewer-<version>.zip` asset from [Lab releases](https://github.com/3dhlab/omeka-s-ThreeDViewer/releases) or [upstream releases](https://github.com/ateeducacion/omeka-s-ThreeDViewer/releases) for the version you intend to install.
 2. Extract the ZIP into your Omeka S `modules` directory. The module files must be directly inside `modules/ThreeDViewer`, with `Module.php` at `modules/ThreeDViewer/Module.php`.
 3. Log in to the Omeka S admin panel as a Global Administrator and navigate to Modules.
 4. Click "Install" next to ThreeDViewer.
@@ -156,7 +158,7 @@ The **ThreeDViewer module** is automatically enabled, so you can start testing r
 * `make shell` – Open a shell inside the Omeka S container
 * `make lint` – Run PHP_CodeSniffer
 * `make fix` – Auto-fix coding style issues
-* `make package VERSION=1.2.3` – Build a `.zip` release of the module
+* `make package VERSION=1.2.3` – Build the committed module ZIP and SHA-256 checksum with Git and Python 3.9+
 * `make test` – Run PHPUnit tests
 
 Run `make help` for a full list.
