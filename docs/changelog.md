@@ -1,6 +1,11 @@
 # 3D Humanities Lab changes
 
-## 1.1.1-beta.1 (candidate)
+## Unreleased
+
+- Incorporated [upstream #80](https://github.com/ateeducacion/omeka-s-ThreeDViewer/pull/80) for developer tooling. The viewer code is unchanged.
+- Clarified Lab downloads, support and reporting. Automated builds now carry a separate development version.
+
+## [1.1.1-beta.1](https://github.com/3dhlab/omeka-s-ThreeDViewer/releases/tag/1.1.1-beta.1) · December 23, 2026 · Prerelease
 
 The Lab fork incorporates [upstream 1.1.0](https://github.com/ateeducacion/omeka-s-ThreeDViewer/releases/tag/1.1.0)
 from Área de Tecnología Educativa through [#5](https://github.com/3dhlab/omeka-s-ThreeDViewer/pull/5).

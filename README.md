@@ -1,16 +1,21 @@
-# ThreeDViewer (3D) Module for Omeka S
+# ThreeDViewer for Omeka S
 
-[![codecov](https://codecov.io/gh/ateeducacion/omeka-s-ThreeDViewer/branch/main/graph/badge.svg)](https://codecov.io/gh/ateeducacion/omeka-s-ThreeDViewer)
+[![Lab CI](https://github.com/3dhlab/omeka-s-ThreeDViewer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/3dhlab/omeka-s-ThreeDViewer/actions/workflows/ci.yml)
 
+Explore STL, GLB and glTF models directly in Omeka S. The **3D Humanities Lab** maintains this fork of
+[Área de Tecnología Educativa’s ThreeDViewer](https://github.com/ateeducacion/omeka-s-ThreeDViewer).
+The Lab edition adds loading and error feedback, local Meshopt decoding and optional Apple Quick Look for public models.
 
-<a href="https://ateeducacion.github.io/omeka-s-playground/?blueprint=https%3A%2F%2Fraw.githubusercontent.com%2Fateeducacion%2Fomeka-s-ThreeDViewer%2Frefs%2Fheads%2Fmain%2Fblueprint.json">
-  <img src="https://raw.githubusercontent.com/ateeducacion/omeka-s-ThreeDViewer/refs/heads/main/.github/assets/playground-preview-button.svg" alt="Try ThreeDViewer in your browser" width="224">
-</a><br>
-<small><a href="https://ateeducacion.github.io/omeka-s-playground/?blueprint=https%3A%2F%2Fraw.githubusercontent.com%2Fateeducacion%2Fomeka-s-ThreeDViewer%2Frefs%2Fheads%2Fmain%2Fblueprint.json">Try in your browser</a></small>
+**[Download the Lab prerelease · 1.1.1-beta.1](https://github.com/3dhlab/omeka-s-ThreeDViewer/releases/tag/1.1.1-beta.1)**
+ · [Install, upgrade or roll back](docs/lab-release.md)
+ · [Changes](docs/changelog.md)
+ · [Report an issue](https://github.com/3dhlab/omeka-s-ThreeDViewer/issues)
 
-![Screenshot of the 3D Viewer](https://raw.githubusercontent.com/ateeducacion/omeka-s-ThreeDViewer/refs/heads/main/.github/assets/screenshot.png)
+The older 1.0.8 release marked **Latest** on this fork mirrors upstream. For the current stable upstream edition,
+see [upstream releases](https://github.com/ateeducacion/omeka-s-ThreeDViewer/releases/latest).
+[Try the upstream demo](https://ateeducacion.github.io/omeka-s-playground/?blueprint=https%3A%2F%2Fraw.githubusercontent.com%2Fateeducacion%2Fomeka-s-ThreeDViewer%2Frefs%2Fheads%2Fmain%2Fblueprint.json) to explore the original viewer.
 
-This module allows users to view and interact with 3D models (STL and GLB files) directly within Omeka S.
+![ThreeDViewer in Omeka S](https://raw.githubusercontent.com/3dhlab/omeka-s-ThreeDViewer/1.1.1-beta.1/.github/assets/screenshot.png)
 
 ## Features
 
@@ -38,9 +43,9 @@ Omeka S checks the module’s Omeka version constraint but does not check the PH
 
 ## Installation
 
-For the Lab fork, see the [changelog](docs/changelog.md) and [install, upgrade and rollback guide](docs/lab-release.md). The Playground link above runs upstream.
+Test the prerelease on a separate copy first. Follow the [installation guide](docs/lab-release.md) for checksums, backups and upgrades.
 
-1. Download the `ThreeDViewer-<version>.zip` asset from [Lab releases](https://github.com/3dhlab/omeka-s-ThreeDViewer/releases) or [upstream releases](https://github.com/ateeducacion/omeka-s-ThreeDViewer/releases) for the version you intend to install.
+1. Download the versioned module ZIP and checksum from the [Lab prerelease](https://github.com/3dhlab/omeka-s-ThreeDViewer/releases/tag/1.1.1-beta.1). GitHub’s automatic source archives are for development.
 2. Extract the ZIP into your Omeka S `modules` directory. The module files must be directly inside `modules/ThreeDViewer`, with `Module.php` at `modules/ThreeDViewer/Module.php`.
 3. Log in to the Omeka S admin panel as a Global Administrator and navigate to Modules.
 4. Click "Install" next to ThreeDViewer.
@@ -140,7 +145,7 @@ To start again from scratch, run `make clean`.
 
 ### Preconfigured users
 
-The environment automatically creates several users with different roles (from `blueprint.json`; the administrator comes from `install.admin`):
+Use these sample accounts only in an isolated local demo. Keep the development stack off public networks.
 
 | Email                                                   | Role         | Password        |
 | ------------------------------------------------------- | ------------ | --------------- |

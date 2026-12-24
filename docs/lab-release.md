@@ -2,10 +2,10 @@
 
 ## Choose an archive
 
-The 1.1.1-beta.1 candidate requires Omeka S 4.x and PHP 8.3 or later within PHP 8.x.
+The 1.1.1-beta.1 prerelease requires Omeka S 4.x and PHP 8.3 or later within PHP 8.x.
 Check PHP before upgrading from an older module. Use an isolated copy first.
 Use the versioned **ThreeDViewer ZIP** and matching SHA-256 file from the
-[Lab release](https://github.com/3dhlab/omeka-s-ThreeDViewer/releases) once published.
+[published Lab prerelease](https://github.com/3dhlab/omeka-s-ThreeDViewer/releases/tag/1.1.1-beta.1).
 GitHub's generated source ZIP has the development version and a different folder layout.
 
 Run this from the download directory on macOS. On Linux use `sha256sum -c` instead.
@@ -65,16 +65,16 @@ then reopen writes.
 
 ## Maintainer checklist
 
-1. Review the [changelog](changelog.md), the version in the Build release candidate
-   workflow and these examples together. Require green CI and review the exact main commit.
-2. From a clean Git checkout with Python 3.9+ and GNU Make, run
-   `make package VERSION=1.1.1-beta.1`. The builder reads committed HEAD, honors
-   export exclusions and stamps only the archive. Repeat in a clean directory.
-3. Compare both outputs with the main Actions artifact for that commit. Verify the digest,
-   single ThreeDViewer root, version, translations and licenses. Rehearse fresh install,
-   upgrades and rollback on disposable copies. Archive the evidence before the
-   14-day artifact retention period ends.
+1. Review the [changelog](changelog.md) and verify all checks on the exact commit.
+   Routine CI archives use `0.0.0-alpha.<run number>` and are for validation only.
+2. To reproduce the published prerelease, use a clean checkout of tag `1.1.1-beta.1`.
+   With Python 3.9+ and GNU Make, run `make package VERSION=1.1.1-beta.1`.
+   Verify the resulting ZIP against the checksum downloaded from the published release.
+3. For a future release, build the proposed new version twice from the same clean main
+   commit. Never reuse a published version for changed files. Verify identical bytes,
+   the single ThreeDViewer root, version, translations and licenses. Rehearse a fresh
+   install, upgrades and rollback on disposable copies and archive the evidence.
 4. Obtain explicit approval for the verified SHA and version. Only then tag the exact
-   commit using the unprefixed version, check tag CI and prepare a draft prerelease.
+   commit using the unprefixed version, check tag CI and prepare a draft release.
    Attach the reviewed module ZIP and checksum separately. Verify both downloads before
    publication and again afterward. The build workflow cannot publish or deploy.

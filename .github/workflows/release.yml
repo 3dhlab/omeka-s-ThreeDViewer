@@ -1,5 +1,5 @@
 ---
-name: Build release candidate
+name: Verify development package
 
 on:
   pull_request:
@@ -14,7 +14,7 @@ jobs:
   package:
     runs-on: ubuntu-latest
     env:
-      VERSION: 1.1.1-beta.1
+      VERSION: 0.0.0-alpha.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,11 +34,11 @@ jobs:
             exit 1
           fi
 
-      - name: Save the main build for manual review
+      - name: Save the main development build for verification
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
-          name: ThreeDViewer-${{ github.sha }}
+          name: ThreeDViewer-development-${{ github.sha }}
           path: |
             ThreeDViewer-${{ env.VERSION }}.zip
             ThreeDViewer-${{ env.VERSION }}.zip.sha256
