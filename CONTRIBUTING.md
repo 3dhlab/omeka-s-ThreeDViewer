@@ -1,5 +1,11 @@
 # Contributing
 
+## Lab fork
+
+Open [Lab issues](https://github.com/3dhlab/omeka-s-ThreeDViewer/issues) and pull requests against this fork for Lab changes. Include the module, Omeka S, PHP and browser versions and a minimal example using synthetic or openly licensed models. Keep research media, credentials and operational logs private. See the [security policy](SECURITY.md) for sensitive reports.
+
+For changes intended for the original project, follow the [upstream contribution policy](https://github.com/ateeducacion/omeka-s-ThreeDViewer/blob/main/CONTRIBUTING.md).
+
 ## External contributions
 
 External contributions are welcome. Pull requests may be submitted without prior approval only for focused fixes to existing bugs or issues labeled `good first issue`, within their defined scope.

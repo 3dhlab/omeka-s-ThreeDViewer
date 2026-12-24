@@ -1,24 +1,15 @@
-# Security Policy
+# Reporting security issues
 
-## Supported Versions
+For the 3D Humanities Lab fork, [submit a private vulnerability report](https://github.com/3dhlab/omeka-s-ThreeDViewer/security/advisories/new).
+Include the release tag or commit, Omeka S and PHP versions, expected and observed behavior and steps to reproduce using synthetic data.
 
-Only the latest version of the plugin is supported with security updates. `omeka-s-ThreeDViewer` follows a rolling release model.
+Keep vulnerabilities out of public issues. Remove credentials, private URLs, participant data and restricted models from reports and attachments.
+For a problem shared with the original module, coordinate disclosure with the [upstream maintainers](https://github.com/ateeducacion/omeka-s-ThreeDViewer/security/policy).
 
-| Version | Supported          |
-| ------- | ------------------ |
-| Latest  | :white_check_mark: |
-| < 1.x   | :x:                |
+## Scope
 
-## Reporting a Vulnerability
+Identify whether the issue affects the Lab prerelease, development branch or a mirrored upstream package.
+The older 1.0.8 mirror preserves the original distribution. The Lab publishes changes separately.
 
-If you discover a security vulnerability in the module, please report it privately and responsibly.
-
-- **Preferred method:** Open an issue marked as `security` and do not include sensitive details.
-- **Alternative:** Email the maintainer directly at `ate.educacion@gobiernodecanarias.org`.
-
-Once reported:
-- You'll receive an acknowledgment within 3 working days.
-- We'll investigate and aim to patch confirmed vulnerabilities within 10 working days.
-- If the issue is critical and affects users broadly, we may issue a security advisory and notify on the GitHub releases page.
-
-Do not report security issues via public channels (e.g., Twitter, public issues, discussions).
+Apple Quick Look requires public GLB and USDZ files. Keep restricted media out of that workflow.
+See the [deployment and access notes](docs/lab-release.md#public-quick-look-only) before configuring a site.
