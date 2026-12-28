@@ -20,12 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # The ZIP is pinned to the PR head commit: Playground caches add-ons by
       # download URL, so a branch ZIP would keep serving an old copy.
       - name: Post or update playground preview comment
-        uses: ateeducacion/action-omeka-s-playground-pr-preview@v1
+        uses: ateeducacion/action-omeka-s-playground-pr-preview@8b8948e5a804efacb67df16be5383676ec7e92ec # v1
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           zip-url: https://github.com/${{ github.repository }}/archive/${{ github.event.pull_request.head.sha }}.zip
